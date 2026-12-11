@@ -14,6 +14,10 @@
 
 <div align="center">
 
+<a href="https://www.tencentcloud.com/act/pro/cps?intl_cps_key=9a4455226435e3b5dfca316368d709ef">
+  <img width="156" height="73" alt="rhino-design-300x250x2" src="https://github.com/user-attachments/assets/bf162409-1554-41f3-a850-58784794cc9b" />
+</a>
+
 [🇨🇳 中文](README.md) | [🇺🇸 English](README_en.md) | [🇯🇵 日本語](README_ja.md)
 
 </div>
