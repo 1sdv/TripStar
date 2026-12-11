@@ -14,6 +14,9 @@
 
 [🇨🇳 中文](README.md) | [🇺🇸 English](README_en.md) | [🇯🇵 日本語](README_ja.md)
 
+<a href="https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=9a4455226435e3b5dfca316368d709ef&from=console">
+  <img width="156" height="73" alt="rhino-design-300x250x2" src="https://github.com/user-attachments/assets/bf162409-1554-41f3-a850-58784794cc9b" />
+</a>
 
 # 旅途星辰 - AI 旅行智能体
 **基于 HelloAgents 框架打造的多智能体协作文旅规划平台**
@@ -312,7 +315,6 @@ TripStar/
 - [ ] 添加小红书链接以及美食推荐增强
 - [ ] 前端优化
 - [ ] 车程信息
-- [ ] 服务器在线部署
 
 
 
