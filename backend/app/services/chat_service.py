@@ -9,6 +9,7 @@ import json
 import httpx
 from typing import List, Optional, Dict, Any
 from ..config import get_settings
+from .llm_service import post_chat_completion
 
 # ============ System Prompt ============
 SYSTEM_PROMPT = """你是一个专业且贴心的私人旅行管家「旅途星辰AI」。
@@ -114,7 +115,7 @@ async def chat_with_trip_context(
 
     try:
         async with httpx.AsyncClient(timeout=llm_config["timeout"], trust_env=False) as client:
-            response = await client.post(url, json=payload, headers=headers)
+            response = await post_chat_completion(client, url, payload, headers)
             response.raise_for_status()
             data = response.json()
 
