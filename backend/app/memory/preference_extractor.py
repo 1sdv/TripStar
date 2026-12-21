@@ -10,6 +10,7 @@ from typing import List, Tuple
 import httpx
 
 from ..config import get_settings
+from ..services.llm_service import post_chat_completion
 from . import logger
 from .memory_manager import MIN_INIT_WEIGHT
 
@@ -94,7 +95,7 @@ class PreferenceExtractor:
 
         try:
             async with httpx.AsyncClient(timeout=cfg["timeout"], trust_env=False) as client:
-                resp = await client.post(url, json=payload, headers=headers)
+                resp = await post_chat_completion(client, url, payload, headers)
                 resp.raise_for_status()
                 data = resp.json()
             text = data["choices"][0]["message"]["content"].strip()
