@@ -68,7 +68,6 @@
                   :item="item"
                   :image-src="getAttractionImage(item.name, index)"
                   :active="activeOverviewCard === index"
-                  @hover="setActiveOverviewCard(index)"
                   @image-error="handleImageError"
                   @select-day="goToDayFromOverview"
                 />
@@ -584,7 +583,7 @@ import TripPoster from '@/components/TripPoster.vue'
 import { drawRoute } from '@/services/posterMap'
 import * as echarts from 'echarts'
 import Swiper from 'swiper'
-import { EffectCoverflow, Keyboard, Mousewheel } from 'swiper/modules'
+import { EffectCoverflow, Mousewheel } from 'swiper/modules'
 import NavBar from '@/components/NavBar.vue'
 import OverviewAttractionCard from '@/components/OverviewAttractionCard.vue'
 import AIChat from '@/components/AIChat.vue'
@@ -870,18 +869,15 @@ const initOverviewSwiper = async () => {
 
   destroyOverviewSwiper()
   overviewSwiper = new Swiper(root, {
-    modules: [EffectCoverflow, Keyboard, Mousewheel],
+    modules: [EffectCoverflow, Mousewheel],
     effect: 'coverflow',
-    grabCursor: true,
+    simulateTouch: false,
     centeredSlides: true,
     coverflowEffect: {
       rotate: 0,
       stretch: 0,
       depth: 100,
       modifier: 2.5,
-    },
-    keyboard: {
-      enabled: true,
     },
     mousewheel: {
       thresholdDelta: 70,
@@ -1349,13 +1345,6 @@ const scrollToSection = ({ key }: { key: string }) => {
 const goToDayFromOverview = (dayArrayIndex: number) => {
   activeDays.value = [dayArrayIndex]
   activeSection.value = 'days'
-}
-
-const setActiveOverviewCard = (index: number) => {
-  activeOverviewCard.value = index
-  if (overviewSwiper && overviewSwiper.activeIndex !== index) {
-    overviewSwiper.slideTo(index)
-  }
 }
 
 // 切换编辑模式
