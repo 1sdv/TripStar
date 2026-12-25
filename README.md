@@ -321,6 +321,7 @@ TripStar/
 <img width="1649" height="805" alt="image" src="https://github.com/user-attachments/assets/fe775f15-7a1e-467e-a1c4-f97361e13d95" />
 <img width="1599" height="823" alt="image" src="https://github.com/user-attachments/assets/a262a33d-4dbc-4f5a-b392-9b2d0ab66a31" />
 <img width="1599" height="741" alt="image" src="https://github.com/user-attachments/assets/2c236df0-6ad2-44a0-8976-93d84ea14b1f" />
+<img width="800" height="610" alt="image" src="https://github.com/user-attachments/assets/93f5d122-0710-4957-ad5d-ee0bffad5ff5" />
 
 
 
@@ -334,9 +335,8 @@ TripStar/
 - [x] ~~可查看历史计划支持，通过任务和后端持久化解决~~
 - [x] ~~支持代理配置 (HTTP/SOCKS5) 以确保国内可用 Google 服务~~
 - [x] ~~修改导出图片的外观，增加地图，提高可读性~~
-- [x] ~~支持多城市旅行~~
+- [x] ~~支持多城市旅行/前端优化~~
 - [ ] 添加小红书链接以及美食推荐增强
-- [ ] 前端优化
 - [ ] 车程信息
 
 
