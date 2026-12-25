@@ -434,6 +434,8 @@ class MultiAgentTripPlanner:
         Returns:
             旅行计划
         """
+        from ..services.xhs_service import XHSCookieExpiredError, XHSFetchError, search_xhs_attractions
+
         try:
             cities = request.cities  # List[CityStay] — 已由 normalize_cities 保证非空
             total_cities = len(cities)
@@ -447,8 +449,8 @@ class MultiAgentTripPlanner:
             print(f"偏好: {', '.join(request.preferences) if request.preferences else '无'}")
             print(f"{'='*60}\n")
 
-            from ..services.xhs_service import search_xhs_attractions
-            keywords = request.preferences[0] if request.preferences else "景点"
+            preferences = dict.fromkeys(tag.strip() for tag in request.preferences if tag.strip())
+            keywords = " ".join(preferences) or "景点"
             _lang = (getattr(request, 'language', 'zh') or 'zh').strip().lower().split('-')[0]
             _lang_hint = "" if _lang == "zh" else f" Please respond in {'English' if _lang == 'en' else _lang}."
 
@@ -557,6 +559,8 @@ class MultiAgentTripPlanner:
 
             return trip_plan
 
+        except (XHSCookieExpiredError, XHSFetchError):
+            raise
         except Exception as e:
             print(f"❌ 生成旅行计划失败: {str(e)}")
             import traceback

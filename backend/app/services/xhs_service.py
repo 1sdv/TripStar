@@ -20,6 +20,7 @@ import httpx
 from typing import List, Dict, Any, Optional
 from ..config import get_settings
 from .llm_service import get_llm
+from .xhs_parser import parse_note, ranked_items
 from .xhs_sign.sign_util import generate_request_params, splice_str, generate_x_b3_traceid, trans_cookies
 
 logger = logging.getLogger(__name__)
@@ -106,6 +107,16 @@ def normalize_xhs_cookie(cookie: str) -> str:
 
 # ============ 原生小红书 API 客户端 ============
 
+def _note_response(response):
+    if response.status_code == 401:
+        raise XHSCookieExpiredError("小红书认证失败，请检查授权")
+    response.raise_for_status()
+    result = response.json()
+    if not isinstance(result, dict):
+        raise XHSFetchError("小红书返回格式异常")
+    return result
+
+
 class XhsNativeClient:
     """
     使用 Spider_XHS 签名引擎直连小红书 API 的原生客户端。
@@ -172,7 +183,7 @@ class XhsNativeClient:
             cookies=cookies,
             timeout=15,
         )
-        res_json = response.json()
+        res_json = _note_response(response)
 
         if not res_json.get("success"):
             code = res_json.get("code", "")
@@ -181,7 +192,7 @@ class XhsNativeClient:
                 raise XHSCookieExpiredError(
                     f"小红书 Cookie 已被风控拦截 (code={code}): {msg}。请更换 Cookie 后重试。"
                 )
-            raise Exception(f"小红书搜索失败 (code={code}): {msg}")
+            raise XHSFetchError(f"小红书搜索失败 (code={code}): {msg}")
 
         return res_json
 
@@ -217,7 +228,7 @@ class XhsNativeClient:
             cookies=cookies,
             timeout=15,
         )
-        res_json = response.json()
+        res_json = _note_response(response)
 
         if not res_json.get("success"):
             code = res_json.get("code", "")
@@ -297,21 +308,46 @@ def geocode_amap(address: str, city: str, *, name_zh: str = "", name_en: str = "
 
 # ============ SSR 降级方案（备用） ============
 
-def get_note_detail_ssr(note_id: str) -> dict:
-    """通过网页抓取 SSR 状态提取笔记详情，作为原生 API 的降级备选"""
-    url = f"https://www.xiaohongshu.com/explore/{note_id}"
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    }
-    try:
-        resp = httpx.get(url, headers=headers, timeout=8, trust_env=False)
-        match = re.search(r'window\.__INITIAL_STATE__=({.*?})</script>', resp.text)
-        if match:
-            state_json = json.loads(match.group(1).replace('undefined', 'null'))
-            return state_json.get("note", {}).get("noteDetailMap", {}).get(note_id, {}).get("note", {})
-    except Exception as e:
-        print(f"SSR详情提取失败 {note_id}: {e}")
-    return {}
+def _items(result):
+    if not isinstance(result, dict) or result.get("success") is False:
+        raise XHSFetchError("小红书未能返回笔记数据")
+    data = result.get("data") or {}
+    entries = data.get("items", []) if isinstance(data, dict) else None
+    if not isinstance(entries, list):
+        raise XHSFetchError("小红书笔记数据格式异常")
+    return entries
+
+
+def _detail(client, item):
+    entries = _items(client.get_note_detail(item["id"], item.get("xsec_token", "")))
+    for entry in entries:
+        if isinstance(entry, dict) and entry.get("id", item["id"]) == item["id"]:
+            return parse_note(entry)
+    return None
+
+
+def _collect_text(client, query, keywords):
+    items = ranked_items(_items(client.search_notes(keyword=query)), keywords)
+    texts = {}
+    failures = 0
+    for item in items[:4]:
+        summary = parse_note(item)
+        try:
+            detail = _detail(client, item)
+        except (requests.RequestException, XHSFetchError, ValueError) as exc:
+            failures += 1
+            logger.warning("笔记详情不可用 (%s)", type(exc).__name__)
+            detail = None
+        body = (detail and detail.body) or summary.body
+        title = (detail and detail.title) or summary.title
+        if body:
+            texts.setdefault(body[:1500], title[:120])
+    if failures and not texts:
+        raise XHSFetchError("未能读取小红书笔记详情，请稍后重试")
+    return "\n".join(
+        f"笔记{index}:\n标题: {title}\n正文内容: {body}"
+        for index, (body, title) in enumerate(texts.items(), 1)
+    )
 
 
 # ============ 景点搜索核心函数 ============
@@ -331,40 +367,10 @@ def search_xhs_attractions(city: str, keywords: str, language: str = "zh") -> st
     query = f"{city} {keywords} 旅游 景点攻略"
 
     try:
-        # 使用原生签名客户端搜索
-        res_json = client.search_notes(keyword=query)
-        items = res_json.get("data", {}).get("items", [])[:4]
+        combined_text = _collect_text(client, query, keywords)
 
-        combined_text = ""
-        for i, note in enumerate(items):
-            if note.get("model_type") == "note":
-                note_card = note.get("note_card", {})
-                title = note_card.get("display_title", "")
 
-                # 尝试通过原生 API 获取笔记详情
-                desc = ""
-                try:
-                    note_id = note.get("id", "")
-                    xsec_token = note.get("xsec_token", "")
-                    if note_id:
-                        detail_res = client.get_note_detail(note_id, xsec_token)
-                        detail_items = detail_res.get("data", {}).get("items", [])
-                        if detail_items:
-                            note_data = detail_items[0].get("note_card", {})
-                            desc = note_data.get("desc", "")
-                except Exception:
-                    # 降级到 SSR 抓取
-                    try:
-                        note_id = note.get("id", "")
-                        if note_id:
-                            detail = get_note_detail_ssr(note_id)
-                            desc = detail.get("desc", "")
-                    except Exception:
-                        desc = ""
-
-                combined_text += f"\n笔记{i+1}:\n标题: {title}\n正文内容: {desc}\n"
-
-    except XHSCookieExpiredError:
+    except (XHSCookieExpiredError, XHSFetchError):
         raise
     except (requests.Timeout, requests.ConnectionError) as e:
         print(f"❌ 小红书网络请求失败: {e}")
@@ -511,98 +517,52 @@ def get_xhs_photo_sync(keyword: str) -> str:
     if cached is not None:
         return cached
 
-    url = _fetch_xhs_photo(keyword)
-    if url:
-        try:
-            _validate_image_url(url)
-            content, content_type = _download_image(url)
-            _write_image_cache("kw:" + keyword, content, content_type)
-        except (XHSImageProxyError, ValueError) as e:
-            print(f"⚠️  预取图片字节失败（可稍后经 image 接口自动重试）: {e}")
-    _photo_cache_put(keyword, url)
+    url, _ = _load_photo(keyword)
     return url
 
 
-def _fetch_xhs_photo(keyword: str) -> str:
-    """根据关键词从小红书搜索一张首图URL
-
-    使用原生签名客户端搜索最新帖子，然后通过原生 API 或 SSR 抓取首张图片。
-    """
-    try:
-        client = get_xhs_client()
-
-        # 搜图时强制按"最新"排序，避开综合高赞的含文字攻略图
-        res_json = client.search_notes(keyword=keyword, sort_type=1)
-        items = res_json.get("data", {}).get("items", [])
-
-        target_note_id = None
-        target_xsec_token = ""
-        for note in items:
-            if note.get("model_type") == "note":
-                target_note_id = note.get("id")
-                target_xsec_token = note.get("xsec_token", "")
-                break
-
-        if not target_note_id:
-            return ""
-
-        # 方案 A: 通过原生 API 获取笔记详情和图片
+def _photo_candidates(keyword):
+    client = get_xhs_client()
+    items = _items(client.search_notes(keyword=keyword, sort_type=1))
+    for item in ranked_items(items, keyword)[:3]:
+        yield from parse_note(item).images[:2]
         try:
-            detail_res = client.get_note_detail(
-                target_note_id, target_xsec_token
-            )
-            detail_items = detail_res.get("data", {}).get("items", [])
-            if detail_items:
-                note_card = detail_items[0].get("note_card", {})
-                image_list = note_card.get("image_list", [])
-                if image_list:
-                    # 取第一张图的 URL
-                    first_img = image_list[0]
-                    # 优先 info_list 中的高清图
-                    info_list = first_img.get("info_list", [])
-                    if len(info_list) > 1:
-                        return info_list[1].get("url", "")
-                    elif info_list:
-                        return info_list[0].get("url", "")
-                    # 降级到其他字段
-                    return (
-                        first_img.get("url_default", "")
-                        or first_img.get("url_pre", "")
-                        or first_img.get("url", "")
-                    )
-        except Exception:
-            pass
+            detail = _detail(client, item)
+        except (requests.RequestException, XHSFetchError, ValueError) as exc:
+            logger.warning("图片详情不可用 (%s)", type(exc).__name__)
+            continue
+        if detail:
+            yield from detail.images[:3]
 
-        # 方案 B: 降级到 SSR 抓取
-        url = f"https://www.xiaohongshu.com/explore/{target_note_id}"
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        }
-        resp = httpx.get(url, headers=headers, timeout=10, trust_env=False)
 
-        match = re.search(r'window\.__INITIAL_STATE__=({.*?})</script>', resp.text)
-        if match:
-            state_json_str = match.group(1).replace("undefined", "null")
-            state_json = json.loads(state_json_str)
-            note_data = (
-                state_json.get("note", {})
-                .get("noteDetailMap", {})
-                .get(target_note_id, {})
-                .get("note", {})
-            )
-            img_list = note_data.get("imageList", [])
-            if img_list:
-                first_img = (
-                    img_list[0].get("urlDefault")
-                    or img_list[0].get("urlPattern")
-                    or img_list[0].get("url")
-                )
-                if first_img:
-                    return first_img
-
-    except Exception as e:
-        print(f"小红书单图抓取失败 ({keyword}): {e}")
-    return ""
+def _load_photo(keyword):
+    seen = set()
+    try:
+        for url in _photo_candidates(keyword):
+            if url in seen:
+                continue
+            try:
+                _validate_image_url(url)
+            except ValueError:
+                continue
+            seen.add(url)
+            try:
+                image = _download_image(url)
+            except (XHSImageProxyError, ValueError):
+                if len(seen) >= 4:
+                    break
+                continue
+            _write_image_cache("kw:" + keyword, *image)
+            _photo_cache_put(keyword, url)
+            return url, image
+    except XHSCookieExpiredError:
+        logger.warning("景点配图授权不可用，使用默认图")
+        return "", None
+    except (requests.RequestException, XHSFetchError, ValueError) as exc:
+        logger.warning("配图搜索失败 (%s)", type(exc).__name__)
+        return "", None
+    _photo_cache_put(keyword, "")
+    return "", None
 
 
 async def get_photo_from_xhs(keyword: str) -> str:
@@ -738,19 +698,10 @@ def get_xhs_photo_bytes_sync(keyword: str) -> Optional[tuple]:
     if cached is not None:
         return cached
 
-    for attempt in range(2):
-        url = _fetch_xhs_photo(keyword)
-        if not url:
-            return None
-        try:
-            _validate_image_url(url)
-            content, content_type = _download_image(url)
-            _write_image_cache("kw:" + keyword, content, content_type)
-            return content, content_type
-        except (XHSImageProxyError, ValueError) as e:
-            # 直链多为限时签名，失败后重搜一条全新直链再试一次
-            print(f"⚠️  图片下载失败（第{attempt + 1}次，将重取新直链）: {e}")
-    return None
+    if _photo_cache_get(keyword) == "":
+        return None
+    _, image = _load_photo(keyword)
+    return image
 
 
 async def get_photo_bytes_from_xhs(keyword: str) -> Optional[tuple]:
