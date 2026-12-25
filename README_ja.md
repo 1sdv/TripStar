@@ -136,32 +136,51 @@ sequenceDiagram
 ### 環境の準備
 
 * Python 3.10+
-* Node.js 18+
+* Node.js 22+
 * 大規模言語モデル API キー（OpenAI互換のサービスを推奨）。旅行計画の生成時間を短縮するため、構造化出力に対応した Flash シリーズのモデルを推奨します。モデルは有効な JSON を安定して返せる必要があります。
 * 高徳マップ (AMap) のキー：バックエンド REST サービス用の Web Service Key、フロントエンド地図表示用の Web JS API Key、AMap JS API 2.0 用の Security JSCode。Security JSCode は必須ですが、`.env` / Docker ルート `.env` の `VITE_AMAP_SECURITY_JS_CODE` に記入してください。フロントエンドの dev/build 時に Vite が `index.html` のプレースホルダーを自動置換します。実際のキーを `index.html` に直接ハードコードしないでください。Google Mapsを使用する場合、Google Cloudコンソールで **Geocoding API, Places API (New), Directions API, Maps JavaScript API, Weather API** を必ず有効にし、有効な課金アカウント（クレジットカード）をリンクする必要があります。
 * Xiaohongshu の Cookie（ブラウザにログイン後、DevToolsで取得）
 * `uv` パッケージマネージャーのインストール
 
-### Docker / Compose 構成の規約
+### Docker での導入
 
-docker-compose を介してプロジェクト（フロントエンドおよびバックエンドの両方）をワン・クリックで開始することを強く推奨します。まずルートの設定テンプレートをコピーし、起動前に `.env` の変数を設定してください。
+行程概要はホイールで移動でき、複数の好みで旅行記事を並べ替えます。知識グラフの表示を簡素化しました。地図の読み込みに失敗すると静的地図を試します。高解像度 PNG に日別のルートを表示します。
+
+Docker と Compose v2 を用意します。イメージ利用時は `docker-compose.yaml` と `.env.example` を同じフォルダーに保存し、ソースからビルドする場合はリポジトリをクローンします。初回のみテンプレートをコピーし、ルートの `.env` を編集します。
 
 ```bash
 cp .env.example .env
 ```
 
-* コンテナーの起動時にバックエンドは `backend/.env` を読み取りません。構成は常に環境変数で渡してください。
-* `docker-compose.yaml` は本番プロキシや API キーの設定（例：`GOOGLE_MAPS_API_KEY`、`GOOGLE_MAPS_PROXY` の引き渡し）をサポートします。`GOOGLE_MAPS_PROXY` はバックエンドの Google Maps サービス専用で、LLM、Xiaohongshu、高徳リクエストには影響しません。
-* フロントエンドのビルド時変数 `VITE_AMAP_WEB_JS_KEY` と `VITE_AMAP_SECURITY_JS_CODE` は `build.args` 経由で注入されます。変更後はイメージの再ビルドが必要です。
-* フロントエンドの設定画面から、LLM、Xiaohongshu、高徳 Web Service Key、Google Maps Key/プロキシなどのバックエンド実行時設定を更新できます。機密値は API レスポンスではマスクされ、マスク値のまま保存した場合は既存の値が保持されます。
+**公開後のイメージを取得**
 
-ルート `.env` の例：
+```bash
+docker compose pull
+docker compose up -d --no-build
+```
+
+**ソースからビルド（GHCR 不要）**
+
+```bash
+docker compose up -d --build --pull never
+```
+
+http://localhost:7860 を開きます。状態は `/health`、ログは `docker compose logs -f` で確認できます。
+
+#### 設定と更新
+
+以下の変数を設定します。高徳 JS の設定はブラウザーに渡るため、利用ドメインを制限してください。Google Maps は任意で、`GOOGLE_MAPS_PROXY` はバックエンドの Google 通信専用です。
 
 ```env
+TRIPSTAR_IMAGE=ghcr.io/1sdv/tripstar:latest
 LLM_API_KEY=your_api_key
 LLM_BASE_URL=https://your-openai-compatible-endpoint/v1
 LLM_MODEL_ID=your_model
-XHS_COOKIE="a1=xxx; web_session=xxx"
+LLM_TIMEOUT=600
+LLM_MAX_RETRIES=2
+TRIP_PLANNER_TIMEOUT=680
+GUNICORN_TIMEOUT=900
+XHS_COOKIE="your_cookie"
 VITE_AMAP_WEB_KEY=your_amap_web_service_key
 VITE_AMAP_WEB_JS_KEY=your_amap_web_js_key
 VITE_AMAP_SECURITY_JS_CODE=your_amap_security_js_code
@@ -169,14 +188,11 @@ GOOGLE_MAPS_API_KEY=
 GOOGLE_MAPS_PROXY=
 ```
 
-**ワンストップの起動コマンド:**
-```bash
-# ビルドを行い、バックグラウンドでのコンテナ起動
-docker-compose up -d --build
+`LLM_MAX_RETRIES` は SDK の呼び出しごとの再試行回数です。0 で無効にしても、行程作成時のタイムアウトでは一度再試行する場合があります。`.env` の更新後は `docker compose up -d --force-recreate` を実行します。
 
-# ログを表示
-docker-compose logs -f
-```
+保存した設定が環境変数より優先されます。更新前に旧コンテナの `/app/backend/runtime_settings.json` があればバックアップし、`trip_data` ボリュームの `runtime_settings.json` に移行します。機密情報を保護し、`down -v` を避け、公開時はアクセス制限を設定してください。
+
+`main` にプッシュすると Actions が Linux AMD64 イメージをテストし配布します。匿名で取得できるようにするには、初回公開後に GitHub Packages で Public に設定してください。`v*` タグでバージョンを公開し、`TRIPSTAR_IMAGE` で選択できます。
 
 ### ローカル開発の手順
 

@@ -4,6 +4,12 @@ frontend/node_modules
 # （小红书签名引擎需要 crypto-js），二是避免阅读时误以为只忽略了前端。
 backend/node_modules
 frontend/dist
+frontend/.poster-check
+**/.env*
+**/runtime_settings.json
+**/*.sqlite*
+**/*.db
+.github
 # 包管理器缓存：只影响构建上下文体积，与运行无关
 .npm-cache
 .uv-cache

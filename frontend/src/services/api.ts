@@ -93,7 +93,8 @@ export const getRuntimeMapJsKey = (): string => {
     return DEFAULT_AMAP_WEB_JS_KEY
   }
   const saved = normalizeText(window.localStorage.getItem(RUNTIME_AMAP_WEB_JS_KEY_STORAGE_KEY))
-  return saved || DEFAULT_AMAP_WEB_JS_KEY
+  const config = (window as Window & { tripstarConfig?: { VITE_AMAP_WEB_JS_KEY?: string } }).tripstarConfig
+  return saved || normalizeText(config?.VITE_AMAP_WEB_JS_KEY) || DEFAULT_AMAP_WEB_JS_KEY
 }
 
 export const setRuntimeMapJsKey = (value: string): string => {

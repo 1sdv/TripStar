@@ -14,11 +14,12 @@
 
 <body>
   <div id="app"></div>
+  <script src="/assets/runtime-config.js"></script>
   <script type="text/javascript">
     // 高德 JS API 2.0 的安全密钥。构建时由 VITE_AMAP_SECURITY_JS_CODE 注入。
     // 这里使用非 Vite %ENV% 格式占位符，避免变量未配置时触发 Vite warning。
     window._AMapSecurityConfig = {
-      securityJsCode: '__AMAP_SECURITY_JS_CODE__'
+      securityJsCode: window.tripstarConfig?.VITE_AMAP_SECURITY_JS_CODE || '__AMAP_SECURITY_JS_CODE__'
     }
   </script>
   <script type="module" src="/src/main.ts"></script>

@@ -73,7 +73,8 @@ class Settings(BaseSettings):
 
 # 创建全局配置实例
 settings = Settings()
-_RUNTIME_SETTINGS_FILE = Path(__file__).resolve().parent.parent / "runtime_settings.json"
+_RUNTIME_SETTINGS_FILE = Path(os.getenv("TRIPSTAR_SETTINGS_FILE") or
+                              Path(__file__).resolve().parent.parent / "runtime_settings.json")
 _RUNTIME_SETTING_KEYS = {
     "vite_amap_web_key",
     "vite_amap_web_js_key",

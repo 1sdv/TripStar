@@ -169,33 +169,52 @@ sequenceDiagram
 ### 环境准备
 
 * Python 3.10+
-* Node.js 18+
+* Node.js 22+
 * 大模型 API Key（推荐使用兼容 OpenAI 格式的服务商）。为缩短攻略生成时间，建议选择支持结构化输出的 Flash 系列模型；模型需要能够稳定返回合法 JSON。
 * 高德地图两种 Key：Web 服务 Key（后端 REST 服务）与 Web端(JS API) Key（前端地图渲染）。AMap JS API 2.0 的安全密钥 JSCode 仍然必须填写，但填写到 `.env` / Docker 根目录 `.env` 的 `VITE_AMAP_SECURITY_JS_CODE`，构建或启动前端开发服务时会自动替换 `index.html` 里的占位符，不要把真实密钥直接手写进 `index.html`。（[高德 API](https://lbs.amap.com/)）
 * [Google Maps API Key](https://developers.google.com/maps/apis-by-platform)（若要使用 Google 地图引擎，必须在 Google Cloud 控制台中开通：**Geocoding API, Places API (New), Directions API, Maps JavaScript API, Weather API**，需要绑卡）
 * 小红书Cookie（[小红书](https://www.xiaohongshu.com/) 网页端登录后从浏览器开发者工具复制）
 * 安装 `uv` 包管理器
 
-### Docker / Compose 配置约定
+### Docker 部署
 
-推荐通过 docker-compose 一键启动项目（包含前端和后端环境），在运行之前，先复制根目录配置模板并填补 `.env` 里的环境变量：
+行程概览支持滚轮切换。小红书搜索结合多项偏好排序。简约知识图谱支持悬停查看详情，交互地图加载失败时会尝试静态路线图。高清 PNG 攻略包含按天标记的路线地图。
+
+安装 Docker 和 Compose v2。仅用镜像时下载 `docker-compose.yaml` 和 `.env.example` 到同一目录，源码构建请克隆仓库。首次运行复制模板并填写根目录 `.env`，保留已有配置。
 
 ```bash
 cp .env.example .env
 ```
 
-* 容器启动时不再读取项目目录里的 `backend/.env`，请确保将配置以环境变量的形式传入。
-* `docker-compose.yaml` 中显式配置了必要的运行时代理和 API keys，支持传入 `GOOGLE_MAPS_API_KEY` 与 `GOOGLE_MAPS_PROXY` 等变量；其中 `GOOGLE_MAPS_PROXY` 只用于后端 Google Maps 服务，不会影响 LLM、小红书或高德请求。
-* 前端构建期变量 `VITE_AMAP_WEB_JS_KEY` 与 `VITE_AMAP_SECURITY_JS_CODE` 会通过 `build.args` 自动注入前端；修改后需要重新构建镜像。
-* 前端设置页可修改后端运行时配置（LLM、小红书、高德 Web 服务 Key、Google Maps Key/代理等）。敏感字段会被遮罩返回，保存遮罩值时后端会保持原密钥不变。
+**拉取预构建镜像（首次成功发布且包公开后可用）**
 
-根目录 `.env` 示例：
+```bash
+docker compose pull
+docker compose up -d --no-build
+```
+
+**从源码构建（无需 GHCR）**
+
+```bash
+docker compose up -d --build --pull never
+```
+
+访问 http://localhost:7860 ，通过 `/health` 查看状态，使用 `docker compose logs -f` 查看日志。
+
+#### 配置与升级
+
+填写下列变量。高德 JS 配置会在启动时发送给浏览器，请限制可用域名。Google 地图可选，`GOOGLE_MAPS_PROXY` 仅用于后端 Google 服务。
 
 ```env
+TRIPSTAR_IMAGE=ghcr.io/1sdv/tripstar:latest
 LLM_API_KEY=your_api_key
 LLM_BASE_URL=https://your-openai-compatible-endpoint/v1
 LLM_MODEL_ID=your_model
-XHS_COOKIE="a1=xxx; web_session=xxx"
+LLM_TIMEOUT=600
+LLM_MAX_RETRIES=2
+TRIP_PLANNER_TIMEOUT=680
+GUNICORN_TIMEOUT=900
+XHS_COOKIE="your_cookie"
 VITE_AMAP_WEB_KEY=your_amap_web_service_key
 VITE_AMAP_WEB_JS_KEY=your_amap_web_js_key
 VITE_AMAP_SECURITY_JS_CODE=your_amap_security_js_code
@@ -203,7 +222,11 @@ GOOGLE_MAPS_API_KEY=
 GOOGLE_MAPS_PROXY=
 ```
 
-本地开发仍可按下面步骤分别配置和启动 `backend/.env` 和 `frontend/.env`。
+`LLM_MAX_RETRIES` 为单次 SDK 调用的重试次数，0 禁用。规划器超时仍可能额外重试一次。修改 `.env` 后执行 `docker compose up -d --force-recreate`。
+
+设置页保存的配置优先于环境变量。升级前备份原容器的 `/app/backend/runtime_settings.json`（如有），迁移到 `trip_data` 卷内的 `runtime_settings.json`。保护含密钥的数据卷，避免 `down -v`。公网访问前请配置访问控制。
+
+推送到 `main` 后，Actions 测试并发布 Linux AMD64 镜像。首次发布后在 GitHub Packages 中将包设为 Public 才能匿名拉取。推送 `v*` 标签可发布对应版本，通过 `TRIPSTAR_IMAGE` 选择版本。
 
 ### 本地开发
 

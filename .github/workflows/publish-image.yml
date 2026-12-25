@@ -1,0 +1,57 @@
+name: Publish TripStar image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha
+            type=ref,event=tag
+      - name: Build and test the image
+        env:
+          TRIPSTAR_IMAGE: tripstar:check
+          VITE_AMAP_WEB_JS_KEY: smoke-test
+        run: |
+          docker compose config --quiet
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$TRIPSTAR_IMAGE" .
+          docker compose up -d --no-build --pull never --wait --wait-timeout 150
+          curl -fsS http://localhost:7860/health
+          curl -fsS http://localhost:7860/assets/runtime-config.js | grep -q smoke-test
+          docker compose exec -T trip-planner node -e "require('/app/backend/node_modules/crypto-js')"
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --tail=100
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested image
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          while IFS= read -r tag; do
+            docker tag tripstar:check "$tag"
+            docker push "$tag"
+          done <<< "$TAGS"

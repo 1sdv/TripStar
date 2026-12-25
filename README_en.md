@@ -167,32 +167,51 @@ The frontend renders dynamic Vue structures recursively by reading JSON data:
 ### Environment Prerequisites
 
 * Python 3.10+
-* Node.js 18+
+* Node.js 22+
 * Large Model API Key (OpenAI-compatible endpoints are highly recommended). To shorten itinerary generation time, choose a Flash-series model with reliable structured-output support; the model should consistently return valid JSON.
 * AMap Keys: Web Service Key for backend REST services, Web JS API Key for frontend map rendering, and AMap JS API 2.0 Security JSCode. The Security JSCode is still required, but it should be filled in `.env` / the Docker root `.env` as `VITE_AMAP_SECURITY_JS_CODE`; Vite replaces the placeholder in `index.html` during frontend dev/build. Do not hard-code the real secret directly in `index.html`. If using [Google Maps](https://developers.google.com/maps/apis-by-platform), you must enable: **Geocoding API, Places API (New), Directions API, Maps JavaScript API, and Weather API** in Google Cloud Console, and an active billing account is strictly required.
 * Xiaohongshu Cookie (Retrieve from browser dev tools after logging in on Web)
 * The `uv` package manager
 
-### Docker / Compose Conventions
+### Docker deployment
 
-It is highly recommended to start the project (both frontend and backend) via `docker-compose`. Copy the root config template first and fill your `.env` variables before starting:
+Scroll through the overview, rank notes by multiple preferences and explore a simplified graph. A static route map can replace an unavailable interactive map. HD PNG exports include color-coded daily routes.
+
+Install Docker with Compose v2. Download `docker-compose.yaml` and `.env.example` together for image deployment or clone the repository for source builds. Copy the template only on first use and edit the root `.env`.
 
 ```bash
 cp .env.example .env
 ```
 
-* The backend does NOT read the `backend/.env` file during container startup. All config is passed via environments setup.
-* `docker-compose.yaml` explicitly maps essential proxies and API keys, supporting variables like `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_PROXY`. `GOOGLE_MAPS_PROXY` is used only by backend Google Maps services; it does not affect LLM, Xiaohongshu, or AMap requests.
-* Frontend build-time variables `VITE_AMAP_WEB_JS_KEY` and `VITE_AMAP_SECURITY_JS_CODE` are injected via `build.args`; rebuild the image after changing them.
-* The frontend settings page can update backend runtime settings such as LLM, Xiaohongshu, AMap Web Service Key, and Google Maps key/proxy. Secret values are masked in API responses, and saving a masked value keeps the original secret unchanged.
+**Pull a prebuilt image after its first public release**
 
-Root `.env` example:
+```bash
+docker compose pull
+docker compose up -d --no-build
+```
+
+**Build locally from source without GHCR**
+
+```bash
+docker compose up -d --build --pull never
+```
+
+Open http://localhost:7860 and check `/health` or run `docker compose logs -f`.
+
+#### Configuration and upgrades
+
+Set the variables below. Restrict the AMap JS configuration to trusted domains because the browser receives it at startup. Google Maps is optional. `GOOGLE_MAPS_PROXY` applies only to backend Google requests.
 
 ```env
+TRIPSTAR_IMAGE=ghcr.io/1sdv/tripstar:latest
 LLM_API_KEY=your_api_key
 LLM_BASE_URL=https://your-openai-compatible-endpoint/v1
 LLM_MODEL_ID=your_model
-XHS_COOKIE="a1=xxx; web_session=xxx"
+LLM_TIMEOUT=600
+LLM_MAX_RETRIES=2
+TRIP_PLANNER_TIMEOUT=680
+GUNICORN_TIMEOUT=900
+XHS_COOKIE="your_cookie"
 VITE_AMAP_WEB_KEY=your_amap_web_service_key
 VITE_AMAP_WEB_JS_KEY=your_amap_web_js_key
 VITE_AMAP_SECURITY_JS_CODE=your_amap_security_js_code
@@ -200,16 +219,11 @@ GOOGLE_MAPS_API_KEY=
 GOOGLE_MAPS_PROXY=
 ```
 
-**One-Click Start Command:**
-```bash
-# Build and run containers in background
-docker-compose up -d --build
+`LLM_MAX_RETRIES` controls retries per SDK call. Set it to 0 to disable SDK retries. The planner may retry once on timeout. After editing `.env`, run `docker compose up -d --force-recreate`.
 
-# Follow service logs
-docker-compose logs -f
-```
+Saved settings override environment values. Before upgrading, back up `/app/backend/runtime_settings.json` if present and migrate it to `runtime_settings.json` in the `trip_data` volume. Protect this volume, avoid `down -v` and restrict public access.
 
-For local development, follow the distinct environment configurations below.
+Pushes to `main` test and publish a Linux AMD64 image. Set package visibility to Public in GitHub Packages after the first release for anonymous pulls. Push a `v*` tag for versioned releases and select a version with `TRIPSTAR_IMAGE`.
 
 ### Local Development
 
