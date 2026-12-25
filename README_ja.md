@@ -152,14 +152,16 @@ Docker と Compose v2 を用意します。イメージ利用時は `docker-comp
 cp .env.example .env
 ```
 
-**公開後のイメージを取得**
+**方法 1 · 公開 Docker イメージを取得**
+
+`ghcr.io/1sdv/tripstar:latest` はログイン不要です。[Compose](docker-compose.yaml) と[設定テンプレート](.env.example) を取得して `.env` を編集します。Python や Node.js をインストールせずに PC、NAS、クラウドで実行できます。
 
 ```bash
 docker compose pull
 docker compose up -d --no-build
 ```
 
-**ソースからビルド（GHCR 不要）**
+**方法 2 · ソースからビルド**
 
 ```bash
 docker compose up -d --build --pull never
@@ -192,7 +194,7 @@ GOOGLE_MAPS_PROXY=
 
 保存した設定が環境変数より優先されます。更新前に旧コンテナの `/app/backend/runtime_settings.json` があればバックアップし、`trip_data` ボリュームの `runtime_settings.json` に移行します。機密情報を保護し、`down -v` を避け、公開時はアクセス制限を設定してください。
 
-`main` にプッシュすると Actions が Linux AMD64 イメージをテストし配布します。匿名で取得できるようにするには、初回公開後に GitHub Packages で Public に設定してください。`v*` タグでバージョンを公開し、`TRIPSTAR_IMAGE` で選択できます。
+`main` にプッシュすると Linux AMD64 イメージをテストして公開します。`TRIPSTAR_IMAGE` でバージョンを指定できます。
 
 ### ローカル開発の手順
 
@@ -248,6 +250,38 @@ npm run dev
 <img width="1649" height="805" alt="image" src="https://github.com/user-attachments/assets/ad3ba6e6-c513-42db-9417-88d991ef2895" />
 <img width="1599" height="823" alt="image" src="https://github.com/user-attachments/assets/ac159dce-0c13-4b49-9796-e0dcd30a5996" />
 <img width="1598" height="801" alt="image" src="https://github.com/user-attachments/assets/1b4b745e-98f1-4868-a6dd-d32909077713" />
+
+## ディレクトリ構成と主要コード
+
+```text
+TripStar/
+├── backend/app/                      # タスクと旅程作成
+│   ├── api/routes/trip.py
+│   ├── agents/trip_planner_agent.py
+│   └── services/
+│       ├── xhs_service.py
+│       ├── xhs_parser.py
+│       ├── llm_service.py
+│       └── knowledge_graph_service.py
+├── frontend/src/                     # 結果画面と PNG 出力
+│   ├── views/Result.vue
+│   ├── components/TripPoster.vue
+│   ├── services/api.ts
+│   └── services/posterMap.ts
+├── tripstar-skill/                   # 実行用 Skill (PI-Desktop)
+│   ├── manifest.json
+│   ├── main.js
+│   ├── skills/tripstar-trip-planner.md
+│   ├── skills/references/
+│   └── scripts/                      # ローカル起動と検証
+├── .github/workflows/publish-image.yml  # イメージのテストと公開
+├── .env.example
+├── Dockerfile
+├── docker-compose.yaml
+└── start.sh
+```
+
+PI-Desktop で[実行用 Skill](tripstar-skill/README.md) を読み込み、[手順書](tripstar-skill/skills/tripstar-trip-planner.md) に沿って設定と動作確認を行います。
 
 ## 今後の最適化の方向
 - [x] ~~Xiaohongshuとの連携~~

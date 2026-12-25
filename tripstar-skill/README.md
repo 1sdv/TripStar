@@ -1,4 +1,20 @@
-# TripStar 复刻指南（PI-Desktop 插件 / skill-pack）
+# TripStar 运行 Skill（PI-Desktop 插件 / skill-pack）
+
+在 PI-Desktop 中启用插件后，可通过[运行指引](skills/tripstar-trip-planner.md)启动和验证 TripStar。
+
+## 可选启动方式 · 在线拉取 Docker 镜像
+
+安装 Docker Compose v2，按[部署说明](../README.md#docker-部署)准备 `docker-compose.yaml` 和 `.env`。在这两个文件所在目录执行以下命令，可跳过本地前后端启动脚本。
+
+```bash
+docker compose pull
+docker compose up -d --no-build
+curl -fsS http://localhost:7860/health
+```
+
+打开 http://localhost:7860 查看应用。向助手说明前端和后端共用此地址，避免重复启动本地服务。
+
+## Skill 覆盖范围
 
 把 TripStar（HelloAgents 多智能体智能旅行规划）这个项目**完整沉淀成一份可运行的 skill**：
 后端任务链路、小红书取数、高德地图、知识图谱构建，以及**重点**——结果展示页的前端实现规范。

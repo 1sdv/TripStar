@@ -183,14 +183,16 @@ Install Docker with Compose v2. Download `docker-compose.yaml` and `.env.example
 cp .env.example .env
 ```
 
-**Pull a prebuilt image after its first public release**
+**Option 1 · Pull the public Docker image**
+
+Pull `ghcr.io/1sdv/tripstar:latest` anonymously. Download [Compose](docker-compose.yaml) and the [environment template](.env.example), then configure `.env`. Run on a computer, NAS or cloud host without installing Python or Node.js.
 
 ```bash
 docker compose pull
 docker compose up -d --no-build
 ```
 
-**Build locally from source without GHCR**
+**Option 2 · Build from source**
 
 ```bash
 docker compose up -d --build --pull never
@@ -223,7 +225,7 @@ GOOGLE_MAPS_PROXY=
 
 Saved settings override environment values. Before upgrading, back up `/app/backend/runtime_settings.json` if present and migrate it to `runtime_settings.json` in the `trip_data` volume. Protect this volume, avoid `down -v` and restrict public access.
 
-Pushes to `main` test and publish a Linux AMD64 image. Set package visibility to Public in GitHub Packages after the first release for anonymous pulls. Push a `v*` tag for versioned releases and select a version with `TRIPSTAR_IMAGE`.
+Pushes to `main` test and publish Linux AMD64 images. Select a version with `TRIPSTAR_IMAGE`.
 
 ### Local Development
 
@@ -279,34 +281,37 @@ npm run dev
 
 ---
 
-## Directory Structure
+## Directory Structure and Code Guide
 
 ```text
 TripStar/
-├── backend/                       # Python FastAPI Backend
-│   ├── app/
-│   │   ├── api/routes/            # Core routing (trip.py, poi.py, chat.py)
-│   │   ├── agents/                # Agent definitions (trip_planner_agent.py)
-│   │   ├── services/              # Business logic layers
-│   │   │   ├── xhs_service.py     # RED Parsing/SSR/LLM
-│   │   │   ├── llm_service.py     # Base LLM Wrapper
-│   │   │   └── knowledge_graph_service.py  # KG formatting
-│   │   └── models/                # Pydantic Schemas
-│   └── .env                       # Local Env
-│
-├── frontend/                      # Vue 3 Frontend UI
-│   ├── src/
-│   │   ├── views/                 # Views (Home.vue; Result.vue)
-│   │   ├── components/            # UI components
-│   │   └── services/              # Async polling & retries
-│   ├── index.html                 # Index entry & AMap Security JSCode placeholder
-│   ├── .env                       # Frontend Local Env
-│   └── package.json
-│
-├── Dockerfile                     # Generic Prod Docker
-├── docker-compose.yaml            # Single-node Compose Setup
-└── README_en.md
+├── backend/app/                      # Tasks, attractions and planning
+│   ├── api/routes/trip.py
+│   ├── agents/trip_planner_agent.py
+│   └── services/
+│       ├── xhs_service.py
+│       ├── xhs_parser.py
+│       ├── llm_service.py
+│       └── knowledge_graph_service.py
+├── frontend/src/                     # Results and PNG export
+│   ├── views/Result.vue
+│   ├── components/TripPoster.vue
+│   ├── services/api.ts
+│   └── services/posterMap.ts
+├── tripstar-skill/                   # Runtime Skill (PI-Desktop)
+│   ├── manifest.json
+│   ├── main.js
+│   ├── skills/tripstar-trip-planner.md
+│   ├── skills/references/
+│   └── scripts/                      # Local startup and checks
+├── .github/workflows/publish-image.yml  # Image tests and publishing
+├── .env.example
+├── Dockerfile
+├── docker-compose.yaml
+└── start.sh
 ```
+
+PI-Desktop loads the [runtime Skill](tripstar-skill/README.md). Follow the [main guide](tripstar-skill/skills/tripstar-trip-planner.md) for setup and verification.
 > Below are some of the operation results, exploring rich functions...
 <img width="1599" height="823" alt="image" src="https://github.com/user-attachments/assets/0af91914-a087-496f-8a69-caed6748374d" />
 <img width="1649" height="805" alt="image" src="https://github.com/user-attachments/assets/c1d08148-6f81-4428-b10d-ff51083af1a6" />

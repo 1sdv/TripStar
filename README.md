@@ -186,14 +186,16 @@ sequenceDiagram
 cp .env.example .env
 ```
 
-**拉取预构建镜像（首次成功发布且包公开后可用）**
+**可选方式一 · 在线拉取 Docker 镜像**
+
+公开镜像 `ghcr.io/1sdv/tripstar:latest` 支持匿名拉取。只需下载 [Compose 文件](docker-compose.yaml) 和 [环境变量模板](.env.example)，按上文填写 `.env`。容器在本机、NAS 或云主机上运行，无需本地安装 Python、Node.js 或编译源码。
 
 ```bash
 docker compose pull
 docker compose up -d --no-build
 ```
 
-**从源码构建（无需 GHCR）**
+**可选方式二 · 从源码构建**
 
 ```bash
 docker compose up -d --build --pull never
@@ -224,9 +226,6 @@ GOOGLE_MAPS_PROXY=
 
 `LLM_MAX_RETRIES` 为单次 SDK 调用的重试次数，0 禁用。规划器超时仍可能额外重试一次。修改 `.env` 后执行 `docker compose up -d --force-recreate`。
 
-设置页保存的配置优先于环境变量。升级前备份原容器的 `/app/backend/runtime_settings.json`（如有），迁移到 `trip_data` 卷内的 `runtime_settings.json`。保护含密钥的数据卷，避免 `down -v`。公网访问前请配置访问控制。
-
-推送到 `main` 后，Actions 测试并发布 Linux AMD64 镜像。首次发布后在 GitHub Packages 中将包设为 Public 才能匿名拉取。推送 `v*` 标签可发布对应版本，通过 `TRIPSTAR_IMAGE` 选择版本。
 
 ### 本地开发
 
@@ -289,30 +288,33 @@ npm run dev
 
 ```text
 TripStar/
-├── backend/                       # Python FastAPI 后端
-│   ├── app/
-│   │   ├── api/routes/            # 核心路由 (trip.py, poi.py, chat.py)
-│   │   ├── agents/                # 多智能体定义与编排 (trip_planner_agent.py 并发核心)
-│   │   ├── services/              # 业务逻辑封装
-│   │   │   ├── xhs_service.py     # 小红书搜索/SSR抓取/LLM提纯/搜图
-│   │   │   ├── llm_service.py     # LLM 客户端封装
-│   │   │   └── knowledge_graph_service.py  # 知识图谱构建
-│   │   └── models/                # Pydantic 类型定义 (schemas.py)
-│   └── .env                       # 本地开发环境变量载体（Docker 部署时不打进镜像）
-│
-├── frontend/                      # Vue 3 互动前端
-│   ├── src/
-│   │   ├── views/                 # 主路由视图 (Home.vue 表单输入; Result.vue 路书展示)
-│   │   ├── components/            # 独立复用的 UI / 背景组件
-│   │   └── services/              # Axios 异步轮询及配置重试逻辑 (api.ts)
-│   ├── index.html                 # 入口挂载及高德地图 SecurityKey 占位符
-│   ├── .env                       # 本地前端开发环境变量（Docker 构建时忽略）
-│   └── package.json
-│
-├── Dockerfile                     # 通用生产发布容器脚本
-├── docker-compose.yaml            # 一键容器编排
-└── README.md
+├── backend/app/                      # 后端任务、景点搜索与行程编排
+│   ├── api/routes/trip.py
+│   ├── agents/trip_planner_agent.py
+│   └── services/
+│       ├── xhs_service.py
+│       ├── xhs_parser.py
+│       ├── llm_service.py
+│       └── knowledge_graph_service.py
+├── frontend/src/                     # 结果页与 PNG 海报
+│   ├── views/Result.vue
+│   ├── components/TripPoster.vue
+│   ├── services/api.ts
+│   └── services/posterMap.ts
+├── tripstar-skill/                   # 运行 Skill (PI-Desktop)
+│   ├── manifest.json
+│   ├── main.js
+│   ├── skills/tripstar-trip-planner.md
+│   ├── skills/references/
+│   └── scripts/                      # 本地启动与验证
+├── .github/workflows/publish-image.yml  # 镜像测试与发布
+├── .env.example
+├── Dockerfile
+├── docker-compose.yaml
+└── start.sh
 ```
+
+[运行 Skill](tripstar-skill/README.md) ，可从 [主指引](tripstar-skill/skills/tripstar-trip-planner.md) 查看配置、启动和验证步骤，`main.js` 仅负责插件生命周期。
 
 > 下面是部分运行结果，丰富的功能探索中...
 
