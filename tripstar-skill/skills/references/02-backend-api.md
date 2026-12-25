@@ -12,7 +12,7 @@
 | POST | `/api/trip/plan` | `TripRequest` | `{task_id, plan_id(=task_id), status:"processing", ws_url:"/api/trip/ws/{id}", message}`，随后 `asyncio.create_task(_run_trip_planning)` |
 | GET | `/api/trip/status/{task_id}` | — | 任务快照（同 WS 事件结构，含 `result`）；不存在 → 404 |
 | GET | `/api/trip/history?limit=10` | — | `{items:[{plan_id,task_id,city,cities,start_date,end_date,travel_days,updated_at,overall_suggestions}]}`（只含 completed） |
-| GET | `/api/trip/health` | — | `{status, tools_count, ...}`（`tools_count = weather_agent.list_tools() + hotel_agent.list_tools()`） |
+| GET | `/api/trip/health` | — | `{status, map_provider, tools_count, ...}`，工具数仅统计规划智能体挂载的工具 |
 | WS | `/api/trip/ws/{task_id}` | — | 先 `accept()` 并推一条当前快照，之后每次状态更新推事件；终态后自行关闭 |
 
 ### 图片 / POI（`routes/poi.py`，prefix=`/poi`）

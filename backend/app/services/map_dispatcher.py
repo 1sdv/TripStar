@@ -1,7 +1,7 @@
 """统一地图服务调度层
 
 优先使用 Google Maps API（如果已配置且可用），
-否则降级到高德地图 MCP 服务。
+否则使用高德地图 REST 服务。
 
 用法:
     from ..services.map_dispatcher import get_map_provider, geocode_unified
@@ -37,7 +37,7 @@ def get_map_provider() -> MapProvider:
     """根据当前运行时配置判断应使用哪个地图供应商。
 
     优先级: Google Maps API Key 已配置 → google,
-            否则 → amap (高德 MCP)
+            否则 → amap (高德 REST)
     """
     settings = get_settings()
     if settings.google_maps_api_key:

@@ -32,7 +32,7 @@ tripstar-skill/
 │  └─ references/
 │     ├─ 01-architecture.md            架构、目录职责、端到端时序、失败降级
 │     ├─ 02-backend-api.md             全部 HTTP/WS 端点、任务状态机、持久化 JSON
-│     ├─ 03-services.md                小红书签名与两级缓存、高德 MCP、LLM 客户端
+│     ├─ 03-services.md                小红书签名与两级缓存、高德 REST、LLM 客户端
 │     ├─ 04-agents.md                  多智能体提示词、工具调用协议、JSON 修复流水线
 │     ├─ 05-memory.md                  偏好记忆：衰减/合并/TOP-K/SQLite
 │     ├─ 06-knowledge-graph.md         图谱构建八步规则与已知坑
@@ -128,9 +128,9 @@ pwsh scripts/verify.ps1 -BaseUrl http://127.0.0.1:8000 -BuildFrontend
 
 | 在范围内 | 不在范围内（Google Maps） |
 |---|---|
-| `amap_service.py`（高德 MCP）、`map_dispatcher.py`、高德地理编码限速 | `google_map_service.py` |
+| `amap_service.py`（高德 REST）、`map_dispatcher.py`、高德地理编码限速 | `google_map_service.py` |
 | `Result.vue` 的高德分支（Markers / InfoWindow / Polyline / 路线降级） | `initGoogleMap`、`addGoogleAttractionMarkers`、`drawGoogleRoutes`、`google*` 状态 |
-| 知识图谱构建与 ECharts 渲染 | Google Weather API 相关分支与 `_fallback_amap_weather` 的触发条件 |
+| 知识图谱构建与 ECharts 渲染 | Google Weather API 与天气回退逻辑 |
 
 `map_dispatcher.get_map_provider()` 的开关仍保留说明：`google_maps_api_key` 为空即走高德分支，
 复刻时把 provider 固定为 `amap` 即可。

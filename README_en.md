@@ -42,7 +42,7 @@ TripStar combines **large language models (LLMs)** with a **multi-agent architec
 * **Multilingual support** — TripStar integrates Vue I18n and adapts both LLM prompts and knowledge graph labels to your language. Switch between Chinese, English and Japanese across the interface and AI chat. Generated itineraries are automatically translated into the selected language.
 * **Two interactive map engines** — TripStar switches between **Google Maps** and **AMap (Gaode)** with automatic fallback. It uses Google Maps abroad and falls back to AMap in China. Custom map colors and routes drawn from actual coordinates show the start, sights and destination at a glance.
 * **Detailed budget dashboard** — See admission fees, meals, accommodation and transport costs together in a clear breakdown that helps you stay on budget.
-* **Multi-agent collaboration** — A shared workflow coordinates specialists such as a weather forecaster and a hotel advisor to handle complex travel plans.
+* **Map services and itinerary planning** — The backend queries map REST APIs for forecasts and hotels. The planning agent combines the results with attractions to build the itinerary.
 * **Knowledge graph** — TripStar turns itinerary data into a live graph showing how cities, days, stops and budgets relate to one another.
 * **AI travel companion** — Once the report is ready, open the floating chat in the lower-left corner. The AI remembers your full itinerary, so you can ask follow-up questions about ticket prices or whether a stop suits your needs.
 * **Multi-city trips** — Add cities and set the number of days in each. TripStar calculates the total length of your trip, suggests transport on transfer days, lists intercity fares separately and displays weather by city. The knowledge graph shows the complete route across cities.
@@ -94,15 +94,15 @@ sequenceDiagram
             end
             XHS-->>Planner: Combine candidate attractions from Xiaohongshu into text
 
-        and [2/3] Weather lookup via an agent tool
-            Planner->>Planner: weather_agent.run()
-            Planner->>Maps: Agent calls Google/AMap MCP Weather Tool
+        and [2/3] Weather lookup
+            Planner->>Maps: _query_map(city)
+            Note right of Maps: Google Weather API / AMap REST
             Maps-->>Planner: Return the weather forecast
             Note right of Planner: If the Google API fails, automatically call the AMap weather REST API
 
-        and [3/3] Hotel search via an agent tool
-            Planner->>Planner: hotel_agent.run()
-            Planner->>Maps: Agent calls Google/AMap MCP POI Text Search
+        and [3/3] Hotel search
+            Planner->>Maps: _query_map(city, accommodation)
+            Note right of Maps: Google Places API / AMap REST
             Maps-->>Planner: Return a list of hotels
         end
     end
@@ -150,7 +150,7 @@ The backend task scheduler was redesigned to prevent 504 Gateway Timeout errors 
 The coordinating agent uses the ReAct pattern to break down the user’s natural-language request into tasks.
 
 1. **Extract attractions from Xiaohongshu.** Search for city guides and retrieve post text from SSR pages. The LLM extracts names, firsthand reviews, visit durations and advance booking requirements from long travel accounts. AMap POI search supplies precise coordinates.
-2. **Weather and hotels.** The weather agent checks conditions for the travel dates. The hotel specialist finds accommodation within budget.
+2. **Weather lookup / Hotel search** — The backend queries map REST APIs for forecasts and hotels. The planning agent combines the results with attractions to build the itinerary.
 3. **Route planning.** The coordinating agent combines all three sources, calculates distances between attractions and chooses the best visiting order to avoid backtracking.
 4. **Photo search initiated by the frontend.** After planning, the frontend calls `/api/poi/photo` separately for each attraction. The backend searches recent Xiaohongshu posts by name and retrieves a direct link to the first photo through SSR to show the actual scenery.
 5. **Result aggregation.** The final structured JSON includes a budget breakdown, daily itineraries, booking reminders and advice on pitfalls to avoid.

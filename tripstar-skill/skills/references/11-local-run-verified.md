@@ -15,7 +15,6 @@
 | Python 解释器 | 一个 conda 环境（本例 3.11.13）：记作 `<PY>`（如 `D:\conda\envs\py311\python.exe`） |
 | site-packages | 记作 `<PY_ENV>\Lib\site-packages` |
 | 依赖状态 | fastapi 0.141.1 / uvicorn 0.54.0 / pydantic 2.14.1 / hello_agents 0.2.8 / httpx 0.28.1 / openai 2.54.0 / aiosqlite 0.22.1 **均已安装** |
-| 缺失/冲突 | `fastmcp` 导入失败（见 §3），但 `hello_agents.tools.MCPTool` 可正常导入 |
 | 后端配置 | `backend/.env`（LLM 走火山方舟 ark、`XHS_COOKIE` 已配、`VITE_AMAP_WEB_KEY` 已配、**`GOOGLE_MAPS_API_KEY` 已配**） |
 | 前端配置 | `frontend/.env`（`VITE_API_BASE_URL=http://localhost:8000`、`VITE_AMAP_WEB_JS_KEY`、`VITE_AMAP_SECURITY_JS_CODE`） |
 | 端口 | 后端 8000、前端 5173 |
@@ -71,17 +70,9 @@ Get-ChildItem $sp -Filter *.pth | ForEach-Object {
 
 ---
 
-## 3. 坑②：`fastmcp` 与 pydantic 2.14 不兼容
+## 3. 地图依赖
 
-```
-ImportError: cannot import name 'eval_type_backport' from 'pydantic._internal._typing_extra'
-```
-
-`fastmcp`（依赖 bundled `mcp`）调用了 pydantic 2.14 已移除的内部符号。
-**影响面**：`hello_agents.tools.MCPTool` 本身能导入，实测规划链路可跑；若后续用到 `fastmcp` 协议端点才需要处理。
-**备选修法**：`pip install "pydantic<2.12"` 或升级 `mcp/fastmcp`。不要为此降级整体环境而不做回归。
-
----
+高德查询使用现有的 `httpx` 客户端。
 
 ## 4. 实测启动命令
 
@@ -238,7 +229,7 @@ OK   MAP 景点标记 >0 [8 或 16]
 
 1. `get_map_provider()` → `amap`：地理编码/POI 直接用高德，不再有 Google 短路逻辑；
 2. 前端 `initMap()` 跳过 Google，**少 5 秒等待**、控制台不再刷 `Failed to load Google Maps script`；
-3. `_fallback_amap_weather`（仅 Google 分支触发）自然失效——高德分支本来就不降级。
+3. 天气与酒店直接使用高德 REST。
 
 实测两种配置下结果页均正常，但置空体验更干净。
 

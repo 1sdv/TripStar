@@ -16,11 +16,6 @@ from ...services.amap_service import get_amap_service
 
 router = APIRouter(prefix="/map", tags=["地图服务"])
 
-# 本模块路由都是 async def，而 AmapService 连构造带调用都是同步阻塞的：
-# MCPTool 初始化会 spawn `uvx amap-mcp-server` 并做服务发现
-# （hello_agents/tools/builtin/protocol_tools.py:124 → :271），run() 也会
-# 另开线程后 future.result() 等待（同文件 :447-458）。因此统一用
-# asyncio.to_thread 派发，避免冻结事件循环导致进度推送与轮询一起失效。
 
 
 @router.get(
@@ -175,7 +170,8 @@ async def health_check():
         return {
             "status": "healthy",
             "service": "map-service",
-            "mcp_tools_count": len(service.mcp_tool._available_tools)
+            "provider": "amap-rest",
+            "configured": bool(service.key)
         }
     except Exception as e:
         raise HTTPException(

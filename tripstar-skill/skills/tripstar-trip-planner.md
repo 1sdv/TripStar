@@ -6,7 +6,7 @@ description: 当需要阅读、运行、改造或复刻 TripStar（FastAPI 多�
 # TripStar 复刻指南
 
 TripStar 是一个"输入城市和日期 → 多智能体生成完整旅行计划 → 图形化展示"的应用。
-本 skill 把它拆成可独立复刻的模块，**Google Maps 相关服务被排除**：地图只用高德（AMap JS API 2.0 + 高德 MCP/REST）。
+本 Skill 介绍高德地图 JS API 2.0 与高德 REST 服务，Google Maps 分支不在本指南范围内。
 
 ## 何时使用
 
@@ -77,7 +77,7 @@ TripStar 是一个"输入城市和日期 → 多智能体生成完整旅行计�
 |---|---|
 | 整体架构、端到端数据流、目录职责 | `references/01-architecture.md` |
 | 全部 HTTP/WS 端点、任务状态机、持久化 JSON | `references/02-backend-api.md` |
-| 小红书取数、高德 MCP/REST、图片代理缓存、LLM 客户端 | `references/03-services.md` |
+| 小红书取数、高德 REST、图片代理缓存、LLM 客户端 | `references/03-services.md` |
 | 多智能体提示词、工具调用协议、JSON 修复流水线 | `references/04-agents.md` |
 | 偏好记忆（权重衰减/合并/TOP-K/SQLite） | `references/05-memory.md` |
 | 知识图谱构建规则（节点/边/分类） | `references/06-knowledge-graph.md` |
@@ -98,7 +98,7 @@ Landing.vue 表单
             阶段: submitted(5) → initializing → attraction_search → weather_search
                   → hotel_search → planning → graph_building(95) → completed(100)
   后端 _run_trip_planning → MultiAgentTripPlanner.plan_trip
-       ├─ 逐城市: 小红书景点搜索 → 天气 Agent → 酒店 Agent（amap MCP 工具）
+       ├─ 逐城市: 小红书景点搜索 → 高德天气查询 → 高德酒店搜索
        ├─ 规划 Agent 输出 JSON → 多层 JSON 修复 → TripPlan
        └─ build_knowledge_graph(TripPlan) → graph_data
   └─ 结果 {success, plan_id, data: TripPlan, graph_data}

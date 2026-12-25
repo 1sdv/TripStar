@@ -8,32 +8,14 @@
 |---|---|
 | `self.llm` | `get_llm()` 返回的 `DirectOpenAILLM` |
 | `self.map_provider` | `get_map_provider()` → `"amap"` 或 `"google"`（本 skill 只实现 amap） |
-| `self._active_tool` | 挂在各 Agent 上的地图工具（amap → `MCPTool("amap", uvx amap-mcp-server)`） |
-| `self.weather_agent` | `SimpleAgent("天气查询专家", llm, WEATHER_AGENT_PROMPT)` + `add_tool(_active_tool)` |
-| `self.hotel_agent` | `SimpleAgent("酒店推荐专家", …)` + 同一工具 |
+| `self._query_map` | 根据地图供应商调用天气与酒店 REST 服务 |
 | `self.planner_agent` | `SimpleAgent("行程规划专家", llm, PLANNER_AGENT_PROMPT)`，**不挂工具** |
 
 景点搜索**不再走 Agent**（`ATTRACTION_AGENT_PROMPT = ""` 已弃用），改为直接调用小红书的 `search_xhs_attractions()`。
 
-## 2. 工具调用协议（关键设计）
+## 2. 地图查询
 
-hello-agents 的 `SimpleAgent` 在这里被当作"按格式输出工具调用指令的 LLM"，提示词强制输出**单行**：
-
-```
-[TOOL_CALL:<tool_name>:key=value,key2=value2]
-```
-
-- 天气：`[TOOL_CALL:amap_maps_weather:city=西安]`
-- 酒店：`[TOOL_CALL:amap_maps_text_search:keywords=酒店,city=西安]`
-
-提示词模板（`_build_weather_agent_prompt(tool_prefix)` / `_build_hotel_agent_prompt(tool_prefix)`）都包含三条硬约束：
-① 必须用工具，不要自己编；② 工具名必须原样写成 `{prefix}_maps_weather` / `{prefix}_maps_text_search`；
-③ 输出必须是单行方括号格式，不要 JSON block、不要多余字符。
-
-`tool_prefix` 由供应商决定（`amap` / `google`），因此同一套提示词可以适配两种工具命名。
-
-> 复刻提示：这种"文本协议 + 正则派发"方式依赖模型严格遵循格式；如果换成支持原生 function calling 的模型，
-> 建议改成 tools/tool_choice，能显著降低格式失败率（`DirectOpenAILLM.invoke` 已支持透传 `tools`）。
+传入城市查询天气，额外传入住宿偏好时查询酒店。请求由后端直接发起，规划智能体接收查询结果。
 
 ## 3. 规划提示词（`PLANNER_AGENT_PROMPT`）
 
@@ -57,10 +39,9 @@ for idx, city_stay in enumerate(cities):
     progress_step = max(int(65/total/3), 3)
 
     [1] attraction_search → search_xhs_attractions(city, keywords, lang)   ← asyncio.to_thread
-        keywords = request.preferences[0] if preferences else "景点"
-    [2] weather_search    → weather_agent.run(f"请查询{city}的天气信息{_lang_hint}")
-        （google 分支若返回含"无法/失败/错误/error/unknown/抱歉/sorry"→ _fallback_amap_weather）
-    [3] hotel_search      → hotel_agent.run(...)
+        keywords = 去重合并旅行偏好，默认“景点”
+    [2] weather_search    → _query_map(city)
+    [3] hotel_search      → _query_map(city, accommodation)
 planner_response = await _run_planner_with_retry(request, all_attractions, all_weather, all_hotels, memory_snippet)
 trip_plan = _parse_response(planner_response, request)
 补全 trip_plan.cities（LLM 常漏）；单城市时补全每个 day.city
@@ -106,18 +87,13 @@ except Exception as exc:
 
 ## 6. 降级与兜底
 
-- `_fallback_amap_weather(city)`：**仅 Google 分支**触发。跳过 MCP，直接用 `httpx` 请求
-  `https://restapi.amap.com/v3/weather/weatherInfo`（`key=vite_amap_web_key, city=最后一段城市名, extensions=all`），
-  把 `forecasts[0].casts` 拼成 `date: 白天X 25°C, 夜间Y 15°C, 风向风力` 的多行文本返回。
-  高德分支本身不降级——工具失败的回执直接透传给规划 LLM，由提示词第 7 条要求它"用保守建议补齐"。
+- Google 天气查询失败时尝试高德 REST。缺少可靠数据时标注待确认。
 - `_create_fallback_plan(request)`：构造一个"占位行程"（每天 2 个假景点 + 三餐），当前**未在主流程使用**，
   仅供极端情况手工调用。
 
 ## 7. 复刻清单
 
-- [ ] 三个 Agent（weather / hotel / planner）的职责与工具挂载分离。
-- [ ] 工具名与提示词前缀一致（`amap_maps_weather`、`amap_maps_text_search`）。
-- [ ] 景点走小红书服务、天气/酒店走地图 MCP。
+- [ ] 小红书搜索景点，地图服务查询天气和酒店，规划智能体汇总。
 - [ ] 规划阶段 `temperature=0.2`、独立超时、超时重试一次。
 - [ ] JSON 修复 6 步流水线 + LLM 修复兜底。
 - [ ] 规划结果后置补全（`cities`、单城市 `day.city`）。

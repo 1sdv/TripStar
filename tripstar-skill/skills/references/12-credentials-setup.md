@@ -34,8 +34,7 @@
 
 ### 1.1 `VITE_AMAP_WEB_KEY`（后端用，服务平台选 **Web服务**）
 
-- 用途：服务端 REST —— 地理编码 `v3/geocode`、POI `v3/place/text`、路线、天气；
-  同时作为 `uvx amap-mcp-server` 的 `AMAP_MAPS_API_KEY`（天气/酒店 Agent 的工具）。
+- 用途：服务端 REST 地理编码、POI、路线、天气和酒店查询。
 - 校验（把 `KEY` 换掉，直接在浏览器/curl 打开）：
 
   ```

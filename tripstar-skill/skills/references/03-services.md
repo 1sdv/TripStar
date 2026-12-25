@@ -86,16 +86,11 @@ geocode_amap(address, city, *, name_zh="", name_en="") -> 同上
 
 ## 2. 高德服务（`services/amap_service.py`）
 
-两种用法并存：
+通过 `VITE_AMAP_WEB_KEY` 请求高德 Web 服务。用 `config/district` 获取行政区划编码，天气使用 `weather/weatherInfo`，酒店使用 `place/text`，按行政区划校验结果。
 
-1. **MCP 工具**（Agent 用）：`MCPTool(name="amap", server_command=["uvx","amap-mcp-server"], env={"AMAP_MAPS_API_KEY": settings.vite_amap_web_key}, auto_expand=True)`
-   - 首次 `get_amap_mcp_tool()` 时启动子进程并枚举可用工具（`maps_text_search`、`maps_weather`、`maps_geo` 等）。
-   - `_available_tools` 用于日志与前端 `tools_count`。
-2. **封装方法**（路由/服务用）：`AmapService` 提供
-   - `search_poi(keywords, city)` / `get_poi_detail(poi_id)`
-   - `get_weather(city)`：调 `maps_weather` 后当前**直接返回 `[]`**（`TODO: 解析实际的天气数据`）——天气数据实际由 Agent 直接消费工具返回文本，不经此方法。
-   - `plan_route(origin, destination, route_type)` 等。
-   - 单例：`get_amap_service()` / `reset_amap_service()`（后者同时清 `_amap_mcp_tool`，设置页保存后调用）。
+景点定位优先用 `place/text` 搜索同城 POI，优先匹配全名。未找到有效坐标时再用 `geocode/geo` 解析地址。普通路线地址按相反顺序查询。日志中的城市和景点名是分开的参数，例如“中国合肥, 伏虎洞”对应 `city=340100` 和 `keywords=伏虎洞`。
+
+`amap_lookup.lookup` 在线程中查询并返回结构化结果。设置变更后通过 `reset_amap_service()` 重置服务。
 
 ## 3. 地图调度（`services/map_dispatcher.py`）
 

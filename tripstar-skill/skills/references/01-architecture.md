@@ -5,7 +5,7 @@
 | 层 | 技术 | 位置 | 端口 |
 |---|---|---|---|
 | 前端 | Vue 3 + Vite 6 + TypeScript + Ant Design Vue 4 + ECharts 5 + Swiper 11 + html2canvas | `frontend/` | 5173（dev） |
-| 后端 | FastAPI + uvicorn + Pydantic v2 + hello-agents（SimpleAgent/MCPTool） | `backend/` | 8000 |
+| 后端 | FastAPI + uvicorn + Pydantic v2 + hello-agents（SimpleAgent） | `backend/` | 8000 |
 | 数据 | 小红书（景点/图片）、高德（POI/地理编码/天气/路线）、LLM（OpenAI 兼容） | 外部 | — |
 | 存储 | 任务 JSON 文件 + 图片磁盘缓存 + 可选 SQLite（记忆） | `backend/data/`、`backend/memory.db` | — |
 
@@ -17,7 +17,7 @@
 ```
 backend/
 ├─ run.py                     uvicorn 启动（读 settings.host/port，reload=True）
-├─ requirements.txt           hello-agents[protocols]、fastapi、uvicorn、httpx、PyExecJS、aiosqlite…
+├─ requirements.txt           hello-agents、fastapi、uvicorn、httpx、PyExecJS、aiosqlite…
 ├─ .env                       OPENAI_*/XHS_COOKIE/VITE_AMAP_* 等
 ├─ runtime_settings.json      设置页热更新的持久化覆盖（不存在则用环境变量）
 ├─ app/
@@ -34,7 +34,8 @@ backend/
 │  ├─ services/
 │  │  ├─ xhs_service.py       小红书签名客户端、搜索、图片缓存、高德地理编码
 │  │  ├─ map_dispatcher.py    供应商路由（amap / google）+ 统一 geocode
-│  │  ├─ amap_service.py      高德 MCP 工具封装 + 能力封装
+│  │  ├─ amap_service.py      高德 REST 服务
+│  │  ├─ amap_lookup.py       天气与酒店查询
 │  │  ├─ google_map_service.py  Google 实现（★ 本 skill 范围外）
 │  │  ├─ knowledge_graph_service.py  TripPlan → {nodes, edges, categories}
 │  │  ├─ llm_service.py       DirectOpenAILLM（清代理 + trust_env=False）
@@ -74,11 +75,11 @@ frontend/
 ④ 后端逐阶段 _update_task_state(...) → _persist_task_state + _broadcast_task_event
    前端 onTaskEvent 更新 loadingProgress / loadingStatus
 ⑤ 后端内部：
-   a. stage=initializing → get_trip_planner_agent()（首次会拉起高德 MCP：uvx amap-mcp-server）
+   a. stage=initializing → get_trip_planner_agent()
    b. 逐城市（progress 10→75）：
       - 景点：search_xhs_attractions(city, keywords, lang)（同步 → asyncio.to_thread）
-      - 天气：weather_agent.run("请查询{city}的天气信息")
-      - 酒店：hotel_agent.run(...)
+      - 天气：_query_map(city)
+      - 酒店：_query_map(city, accommodation)
    c. stage=planning → planner_agent.run(planner_query, temperature=0.2, timeout=180)
       → _parse_response 多层修复 → TripPlan
    d.（可选）记忆提取：user_id 存在且 ENABLE_USER_MEMORY=true → asyncio.create_task
@@ -94,7 +95,7 @@ frontend/
 |---|---|---|
 | 小红书 Cookie 失效 | `XHSCookieExpiredError`（code 300011/msg 含"异常"） | 任务标记 failed，错误文案带【认证失败】前缀 |
 | LLM 未配置 | Agent 初始化抛错 | `validate_config()` 仅警告；实际调用失败 → 任务 failed |
-| 天气工具无结果 | 返回含"无法/失败/error"等字样 | Google 分支才降级到高德 REST；高德分支直接透传文本让 LLM 兜底 |
+| 天气无结果 | Google 查询失败时尝试高德 REST，仍无结果则标注待确认 |
 | LLM 输出被截断/污染 | `json.JSONDecodeError` | `_sanitize_json_str` → `_fix_unescaped_quotes` → `_repair_truncated_json` → 正则提取 → LLM 修复 |
 | 规划超时 | `TimeoutError` | `_run_planner_with_retry` 重试一次并追加"保守补齐"指令 |
 | 图片直链过期 | 403 | 前端改走 `/api/poi/image?name=`，后端 miss 时重搜新直链（最多 2 次） |

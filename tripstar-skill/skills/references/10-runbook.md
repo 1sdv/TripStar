@@ -6,7 +6,7 @@
 |---|---|
 | Python | 3.10+（推荐 3.11/3.12）。本机无 python 时可用 `uv python install 3.12` 或 `uv venv` 自动下载 |
 | Node.js | 18+（本项目验证于 Node 22.16 / npm 10.9） |
-| uv | 可选但推荐（拉高德 MCP 用 `uvx amap-mcp-server`） |
+| uv | 可选，用于创建虚拟环境和安装依赖 |
 | 网络 | 需要访问：LLM 网关、小红书、高德 API；离线只能跑通前端骨架 |
 
 > 📌 **本机环境已实测（优先看这里）**：解释器在 `E:/000xuexiing/conda/1/envs/py311/python.exe`，
@@ -26,7 +26,7 @@ OPENAI_API_KEY=sk-...
 OPENAI_BASE_URL=https://api.openai.com/v1
 OPENAI_MODEL=gpt-4o-mini
 
-# 高德：Web 服务 Key（地理编码/POI/路线/MCP 环境变量）
+# 高德 Web 服务 Key 用于地理编码、POI、路线和天气
 VITE_AMAP_WEB_KEY=...
 # 高德：前端 JS API Key（地图渲染）
 VITE_AMAP_WEB_JS_KEY=...
@@ -68,7 +68,7 @@ pip install -r requirements.txt
 python run.py
 ```
 
-首次请求规划时才会拉起高德 MCP 子进程（`uvx amap-mcp-server`），所以第一次会慢几秒。
+规划时直接调用高德 REST 服务。
 
 ### 3.2 前端
 
@@ -163,7 +163,6 @@ sessionStorage.setItem('tripPlan', JSON.stringify(<res.data 的内容>))
 | 访问 LLM 一直超时/502 | 系统代理被继承 | 代码已清代理 + `trust_env=False`；再查 `HTTPS_PROXY` 是否被别处注入 |
 | 前端 `npm run build` TS 报错 | 类型契约改动未同步 | 见 `09-contracts.md` |
 | Python 连 `--version` 都崩，报 `init_import_site` / `UnicodeDecodeError: 'gbk'` | 环境里 editable `.pth` 含中文路径，`site` 按 GBK 解码 | 用 `-S` + `PYTHONPATH=<site-packages>` 启动（见 11 §2） |
-| `ImportError: cannot import name 'eval_type_backport'` | `fastmcp` 与 pydantic 2.14 不兼容 | 不影响主链路；需要时 `pip install "pydantic<2.12"`（见 11 §3） |
 | 结果页全空、控制台 `Network Error` | 用 `127.0.0.1:5173` 打开但 CORS 只放行 `localhost` | 换 `localhost` 打开，或补全 `CORS_ORIGINS`（见 11 §5） |
 | 地图只有底图、**没有任何景点标记**，控制台 `Invalid Object: Pixel(NaN, NaN)` | 地图容器高度为 0（`height:100%` 穿过 `min-height` 不解析） | `.map-card { height: 500px }`（本仓库已修，见 11 §6） |
 | 「导出攻略」不含地图 | 导出时不在「景点地图」分节，容器不可见被跳过 | 先切到地图分节再导出（既有行为） |

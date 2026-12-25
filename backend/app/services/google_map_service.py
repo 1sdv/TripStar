@@ -235,7 +235,10 @@ class GoogleMapService:
                 day_condition = daytime.get("weatherCondition", "")
                 night_condition = nighttime.get("weatherCondition", "")
 
-                # Google Weather API 的 weatherCondition 是英文枚举值, 做简单的中文映射
+                if isinstance(day_condition, dict):
+                    day_condition = day_condition.get("type") or day_condition.get("description", {}).get("text", "")
+                if isinstance(night_condition, dict):
+                    night_condition = night_condition.get("type") or night_condition.get("description", {}).get("text", "")
                 condition_map = {
                     "CLEAR": "晴", "MOSTLY_CLEAR": "晴",
                     "PARTLY_CLOUDY": "多云", "MOSTLY_CLOUDY": "多云",
@@ -252,6 +255,7 @@ class GoogleMapService:
 
                 weather_list.append(WeatherInfo(
                     date=date_str,
+                    city=city,
                     day_weather=day_weather,
                     night_weather=night_weather,
                     day_temp=int(day_temp_data.get("degrees", 0)),

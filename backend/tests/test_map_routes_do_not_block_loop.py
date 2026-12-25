@@ -1,42 +1,9 @@
-"""回归测试：地图 / POI 路由不得阻塞事件循环。
-
-背景
-----
-``backend/app/api/routes/map.py`` 与 ``poi.py`` 中的路由都是 ``async def``，
-但它们直接调用了**同步**代码。阻塞来自两处：
-
-1. **服务方法调用**（每次请求）：``AmapService`` 的方法最终走到 hello_agents
-   的 ``MCPTool.run()``：
-
-   * ``hello_agents/tools/builtin/protocol_tools.py:447-458``：另开一个事件循环
-     放到**工作线程**里执行 MCP 操作，然后 ``return future.result()``——
-     **阻塞当前调用线程**直到整个 MCP 往返结束；
-   * 每次调用都会经 stdio 传输 spawn 一个 ``uvx amap-mcp-server`` 子进程
-     （``hello_agents/protocols/mcp/client.py``），即进程启动 + 握手 + 调用。
-
-2. **服务实例构造**（每个进程一次）：``get_amap_service()`` 是单例，首次调用会
-   构造 ``MCPTool``，而 ``MCPTool.__init__`` 在
-   ``protocol_tools.py:124`` 调用 ``self._discover_tools()``，后者同样在
-   ``:271`` 的 ``future.result()`` 上阻塞——即启动后的**第一个**地图 / POI
-   请求会额外承担一次 MCP 服务发现。
-
-两处都发生在事件循环线程上，因此任何一个地图 / POI 请求都会把整个 uvicorn
-worker 冻结数秒。冻结期间 ``/api/trip/status`` 轮询、``/api/trip/ws/{task_id}``
-的进度推送、以及其它用户的请求全部停摆。行程规划过程中前端会并发拉取 POI 与
-景点图片，所以这不是边缘场景。
-
-用例做法：用「同步 sleep」的假服务 / 假工厂模拟上述阻塞，同时在旁边跑一个每
-5ms 递增一次的 ticker。若阻塞留在事件循环线程上，ticker 会被饿死（约 0 次）；
-反之会跑满约 50 次。
-
-完全离线：不访问网络、不需要 API Key，也不启动任何子进程。
-"""
+"""地图与 POI 的同步 REST 请求和服务初始化不得阻塞事件循环。"""
 
 import asyncio
 import contextlib
 import sys
 import time
-import types
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -66,12 +33,7 @@ MIN_TICKS = 10
 
 
 class _BlockingAmapService:
-    """同步 sleep 的假服务，模拟 MCP 往返对调用线程的阻塞。"""
-
-    def __init__(self) -> None:
-        self.mcp_tool = types.SimpleNamespace(
-            _available_tools=[{"name": "maps_text_search"}]
-        )
+    """通过同步等待模拟 REST 请求。"""
 
     def _block(self) -> None:
         time.sleep(BLOCK_SECONDS)
@@ -94,7 +56,7 @@ class _BlockingAmapService:
 
 
 def _blocking_factory(service: _BlockingAmapService):
-    """模拟 get_amap_service() 首次构造 MCPTool 时的阻塞。"""
+    """模拟服务初始化延迟。"""
 
     def factory():
         time.sleep(BLOCK_SECONDS)
@@ -181,7 +143,7 @@ class ServiceMethodDoesNotBlockTheLoopTests(_LoopStarvationAssertions):
 
 
 class ServiceCreationDoesNotBlockTheLoopTests(_LoopStarvationAssertions):
-    """每个进程一次的阻塞：get_amap_service() 首次构造 MCPTool 并做服务发现。"""
+    """首次构造服务也应在工作线程执行。"""
 
     def setUp(self) -> None:
         service = _BlockingAmapService()
@@ -217,8 +179,7 @@ class ServiceSingletonIsThreadSafeTests(unittest.TestCase):
     改动前 get_amap_service() 在事件循环线程上被调用，事件循环天然把
     「检查 - 构造 - 赋值」串行化了。改成 asyncio.to_thread 之后，并发首次请求
     会同时进入该函数：若不加锁，多个线程都会看到 _amap_service is None 而各建
-    一个 AmapService——而每次构造都包含一次 MCP 服务发现往返，多出来的实例
-    随即被覆盖丢弃。
+    一个 AmapService，造成重复初始化。
     """
 
     def test_concurrent_first_calls_create_exactly_one_instance(self) -> None:

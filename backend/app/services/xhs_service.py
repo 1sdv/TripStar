@@ -24,8 +24,6 @@ from .xhs_parser import parse_note, ranked_items
 from .xhs_sign.sign_util import generate_request_params, splice_str, generate_x_b3_traceid, trans_cookies
 
 logger = logging.getLogger(__name__)
-_amap_geocode_warning_lock = threading.Lock()
-_amap_geocode_warning_keys: set[tuple[str, str]] = set()
 _amap_geocode_rate_lock = threading.Lock()
 _amap_geocode_request_times = deque()
 _AMAP_GEOCODE_RATE_LIMIT = 3
@@ -260,38 +258,17 @@ def _geocode_amap_raw(address: str, city: str) -> Optional[dict]:
     返回: {"longitude": float, "latitude": float}；失败返回 None。
     不再用固定坐标兜底，避免把景点静默标到错误城市。
     """
-    settings = get_settings()
-    if not settings.vite_amap_web_key:
-        return None
-
-    params = {
-        "key": settings.vite_amap_web_key,
-        "address": address,
-        "output": "JSON",
-    }
-    if city:
-        params["city"] = city
+    from .amap_service import get_amap_service
 
     try:
         _wait_for_amap_geocode_slot()
-        resp = httpx.get("https://restapi.amap.com/v3/geocode/geo", params=params, timeout=5, trust_env=False)
-        data = resp.json()
-        if data.get("status") == "1" and data.get("geocodes"):
-            location = data["geocodes"][0].get("location", "")
-            if not location:
-                return None
-            lon, lat = location.split(",")
-            return {"longitude": float(lon), "latitude": float(lat)}
-        info = str(data.get("info") or "")
-        warning_key = (address, info)
-        with _amap_geocode_warning_lock:
-            if warning_key not in _amap_geocode_warning_keys:
-                _amap_geocode_warning_keys.add(warning_key)
-                print(f"高德地理编码无结果 ({address}): status={data.get('status')} info={info}")
-    except Exception as e:
-        print(f"高德地理编码查阅失败 ({address}): {e}")
-
-    return None
+        location = get_amap_service().geocode(address, city, attraction=True)
+        if not location:
+            logger.warning("未找到有效的同城景点坐标 (%s, %s)", city, address)
+        return location.model_dump() if location else None
+    except (RuntimeError, ValueError, TypeError, AttributeError) as error:
+        logger.warning("高德景点定位失败 (%s): %s", address, type(error).__name__)
+        return None
 
 
 def geocode_amap(address: str, city: str, *, name_zh: str = "", name_en: str = "") -> Optional[dict]:
