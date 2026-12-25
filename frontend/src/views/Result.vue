@@ -227,8 +227,14 @@
 
           <div class="right-map" v-show="activeSection === 'map'">
             <a-card id="map" :bordered="false" class="map-card section-shellless">
-              <div v-show="mapProviderType === 'google'" id="google-map-container" style="width: 100%; height: 100%"></div>
-              <div v-show="mapProviderType === 'amap'" id="amap-container" style="width: 100%; height: 100%"></div>
+              <div :key="'google'+mapEpoch" v-show="mapProviderType === 'google'" id="google-map-container" style="width:100%;height:100%"></div>
+              <div :key="'amap'+mapEpoch" v-show="mapProviderType === 'amap'" id="amap-container" style="width:100%;height:100%"></div>
+              <div v-if="mapRefreshing || mapFailed || staticMap" class="map-status">
+                <img v-if="staticMap" :src="staticMap" :alt="t('result.mapTitle')">
+                <a-spin v-else-if="mapRefreshing" :tip="t('common.loading')" />
+                <span v-else>{{ t('result.messages.mapLoadFailed') }}</span>
+                <a-button v-if="!mapRefreshing" @click="refreshMap">{{ t('result.refreshMap') }}</a-button>
+              </div>
             </a-card>
           </div>
         </div>
@@ -611,6 +617,9 @@ const activeDays = ref<number[]>([0]) // 默认展开第一天
 const activeOverviewCard = ref(1)
 const overviewSwiperContainerRef = ref<HTMLElement | null>(null)
 const mapRefreshing = ref(false)
+const mapEpoch = ref(0)
+const staticMap = ref('')
+const mapFailed = ref(false)
 let map: any = null
 let googleMap: google.maps.Map | null = null
 let googleMarkers: google.maps.Marker[] = []
@@ -952,6 +961,15 @@ const restoreTripPlanFromResponse = async (response?: TripPlanResponse | null) =
 }
 
 const destroyCurrentMap = () => {
+  mapInitGeneration++
+  mapEpoch.value++
+  staticMap.value = ''
+  mapFailed.value = false
+  mapRefreshing.value = false
+  destroyMapInstances()
+}
+
+const destroyMapInstances = () => {
   // 清理 Google Maps
   googleInfoWindows.forEach((iw) => { try { iw.close() } catch {} })
   googleInfoWindows = []
@@ -972,7 +990,7 @@ const destroyCurrentMap = () => {
 
 const ensureMapReady = async () => {
   await nextTick()
-  // Google Maps 优先检测
+  if (mapRefreshing.value || staticMap.value) return
   if (mapProviderType.value === 'google' && googleMap) {
     google.maps.event.trigger(googleMap, 'resize')
     return
@@ -983,22 +1001,34 @@ const ensureMapReady = async () => {
     }
     return
   }
-  // 都不存在则初始化
-  await initMap()
+  await refreshMap()
 }
 
 const refreshMap = async () => {
-  if (mapRefreshing.value) return
+  if (!tripPlan.value || activeSection.value !== 'map') return
+  destroyCurrentMap()
+  const epoch = mapEpoch.value
   mapRefreshing.value = true
   try {
-    destroyCurrentMap()
     await nextTick()
-    await initMap()
+    if (epoch === mapEpoch.value) await initMap()
   } catch (error) {
-    console.error('刷新地图失败:', error)
-    message.error(t('result.messages.mapLoadFailed'))
+    if (epoch !== mapEpoch.value) return
+    console.warn('交互地图加载失败', error)
+    destroyCurrentMap()
+    const fallbackEpoch = mapEpoch.value
+    mapRefreshing.value = true
+    try {
+      const image = await drawRoute(tripPlan.value, mapProviderType.value)
+      if (fallbackEpoch === mapEpoch.value) staticMap.value = image
+    } catch (tileError) {
+      if (fallbackEpoch === mapEpoch.value) mapFailed.value = true
+      console.warn('路线底图加载失败', tileError)
+    } finally {
+      if (fallbackEpoch === mapEpoch.value) mapRefreshing.value = false
+    }
   } finally {
-    mapRefreshing.value = false
+    if (epoch === mapEpoch.value) mapRefreshing.value = false
   }
 }
 
@@ -1073,90 +1103,13 @@ const getCategoryLabel = (name: string): string => {
   return name
 }
 
-type KgNodeVisualPreset = {
-  size: number
-  gradientStart: string
-  gradientEnd: string | null
-}
+const getKgNodeVisualPreset = (rawSize: number, categoryName: string) => ({
+  size: rawSize >= 70 ? 82 : rawSize >= 45 ? 70 : 58,
+  color: getCategoryColor(categoryName)
+})
 
-const KG_NODE_CATEGORY_COLORS: Record<string, { start: string; end: string | null }> = {
-  city: { start: '#0B3D91', end: '#5EEAD4' },
-  schedule: { start: '#0000FF', end: '#E06BE0' },
-  attraction: { start: '#0F7A32', end: '#C8FF6A' },
-  hotel: { start: '#f59e0b', end: '#fde68a' },
-  meal: { start: '#B91C1C', end: '#FDBA74' },
-  weather: { start: '#0369A1', end: '#BFDBFE' },
-  budget: { start: '#ea580c', end: '#fdba74' },
-  suggestion: { start: '#9333ea', end: '#f0abfc' },
-}
+const getKgLegendDotStyle = (name: string) => ({ backgroundColor: getCategoryColor(name) })
 
-const getKgCategoryPalette = (categoryName: string): { start: string; end: string | null } => {
-  const categoryKey = normalizeCategoryKey(categoryName || '')
-  return KG_NODE_CATEGORY_COLORS[categoryKey] || { start: getCategoryColor(categoryName), end: null }
-}
-
-const KG_NODE_SIZE_SCALE = 1.25
-
-const getKgNodeVisualPreset = (rawSize: number, categoryName: string): KgNodeVisualPreset => {
-  const baseSize = rawSize >= 70 ? 100 : rawSize >= 45 ? 80 : 60
-  const size = Math.round(baseSize * KG_NODE_SIZE_SCALE)
-  const palette = getKgCategoryPalette(categoryName)
-
-  return {
-    size,
-    gradientStart: palette.start,
-    gradientEnd: palette.end,
-  }
-}
-
-const kgNodeSymbolCache = new Map<string, string>()
-const kgLegendDotStyleCache = new Map<string, Record<string, string>>()
-
-const buildFeatherCircleSvgDataUrl = (size: number, start: string, end: string | null): string => {
-  const center = size / 2
-  const radius = Math.round(size * 0.34)
-  const gradientDef = end
-    ? `<linearGradient id="kgNodeGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-         <stop offset="0%" stop-color="${start}" />
-         <stop offset="100%" stop-color="${end}" />
-       </linearGradient>`
-    : ''
-  const fillColor = end ? 'url(#kgNodeGradient)' : start
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <defs>
-      ${gradientDef}
-      <filter id="kgNodeBlur" x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="4" />
-      </filter>
-    </defs>
-    <circle cx="${center}" cy="${center}" r="${radius}" fill="${fillColor}" filter="url(#kgNodeBlur)" />
-  </svg>`
-
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
-}
-
-const getKgNodeSymbol = (visual: KgNodeVisualPreset): string => {
-  const cacheKey = `${visual.size}-${visual.gradientStart}-${visual.gradientEnd ?? 'solid'}`
-  const cachedSymbol = kgNodeSymbolCache.get(cacheKey)
-  if (cachedSymbol) return cachedSymbol
-
-  const symbol = `image://${buildFeatherCircleSvgDataUrl(visual.size, visual.gradientStart, visual.gradientEnd)}`
-  kgNodeSymbolCache.set(cacheKey, symbol)
-  return symbol
-}
-
-const getKgLegendDotStyle = (categoryName: string): Record<string, string> => {
-  const palette = getKgCategoryPalette(categoryName)
-  const cacheKey = `${palette.start}-${palette.end ?? 'solid'}`
-  const cachedStyle = kgLegendDotStyleCache.get(cacheKey)
-  if (cachedStyle) return cachedStyle
-
-  const dataUrl = buildFeatherCircleSvgDataUrl(24, palette.start, palette.end)
-  const style = { backgroundImage: `url("${dataUrl}")` }
-  kgLegendDotStyleCache.set(cacheKey, style)
-  return style
-}
 
 const buildKgBoundaryPositionMap = (
   nodes: any[],
@@ -1228,7 +1181,7 @@ const buildKgBoundaryPositionMap = (
       const layerFactor = layerFactors[layerIndex]
 
       const visualSize = Number(node.__visual?.size) || 90
-      const nodeRadius = Math.round(visualSize * 0.34)
+      const nodeRadius = visualSize / 2
       const marginX = nodeRadius + 8
       const marginY = nodeRadius + 8
 
@@ -1287,6 +1240,7 @@ onMounted(async () => {
 watch(activeSection, async (section) => {
   if (!tripPlan.value) return
   if (section === 'map') await ensureMapReady()
+  else if (mapRefreshing.value) destroyCurrentMap()
   if (section === 'knowledge-graph') await ensureGraphReady()
   if (section === 'overview') await initOverviewSwiper()
 })
@@ -1947,9 +1901,9 @@ const initKnowledgeGraph = () => {
     containerWidth,
     containerHeight
   )
-  const kgForceGravity = containerWidth < 500 ? 0.2 : 0.06
-  const kgForceRepulsion = containerWidth < 500 ? 360 : 520
-  const kgForceEdgeLength: [number, number] = containerWidth < 500 ? [60, 140] : [95, 220]
+  const kgForceGravity = containerWidth < 500 ? 0.25 : 0.14
+  const kgForceRepulsion = containerWidth < 500 ? 220 : 320
+  const kgForceEdgeLength: [number, number] = [65, 130]
 
   const option: echarts.EChartsOption = {
     backgroundColor: 'transparent',
@@ -1987,29 +1941,25 @@ const initKnowledgeGraph = () => {
         type: 'graph',
         layout: 'force',
         data: nodesWithVisual.map(node => {
-          const visual = node.__visual as KgNodeVisualPreset
-          const nodeSymbol = getKgNodeSymbol(visual)
+          const visual = node.__visual
           const point = boundaryPositionMap.get(String(node.id))
-          const labelFontSize = visual.size >= 140 ? 10 : visual.size >= 110 ? 9 : 8
-          const labelMaxChars = visual.size >= 140 ? 7 : visual.size >= 110 ? 6 : 5
-          const labelWidth = Math.round(visual.size * 0.52)
+          const labelFontSize = visual.size >= 70 ? 13 : 11
+          const labelWidth = visual.size - 8
 
           return {
             ...node,
             x: point?.x ?? containerWidth / 2,
             y: point?.y ?? containerHeight / 2,
             fixed: Boolean(point && point.x === containerWidth / 2 && point.y === containerHeight / 2),
-            symbol: nodeSymbol,
+            symbol: 'circle',
             symbolSize: visual.size,
             itemStyle: {
-              ...(node.itemStyle || {}),
-              borderColor: 'rgba(0, 0, 0, 0)',
-              borderWidth: 0,
-              shadowBlur: 0,
-              shadowColor: 'rgba(0, 0, 0, 0)',
+              color: '#15212b',
+              borderColor: visual.color,
+              borderWidth: 1.5,
             },
             label: {
-              show: visual.size >= 60,
+              show: true,
               position: 'inside' as const,
               distance: 0,
               fontSize: labelFontSize,
@@ -2019,28 +1969,19 @@ const initKnowledgeGraph = () => {
               align: 'center' as const,
               verticalAlign: 'middle' as const,
               lineHeight: labelFontSize + 2,
-              color: '#fff',
-              fontWeight: 'bold' as const,
-              formatter: (params: any) => {
-                const name = String(params.data.name || '')
-                return name.length > labelMaxChars ? name.slice(0, labelMaxChars) + '…' : name
-              },
+              color: '#e0e8ee',
+              fontWeight: 'normal' as const,
             },
           }
         }),
         links: graphData.value.edges.map(edge => ({
           ...edge,
           lineStyle: {
-            color: 'rgba(255, 255, 255, 0.15)',
-            width: 1.5,
-            curveness: 0.1,
+            color: '#516374',
+            width: 1,
+            curveness: 0.05,
           },
-          label: {
-            show: true,
-            formatter: edge.label || '',
-            fontSize: 10,
-            color: 'rgba(255, 255, 255, 0.45)',
-          },
+          label: { show: false },
         })),
         categories: graphData.value.categories,
         roam: true,
@@ -2297,8 +2238,19 @@ const searchRoutePath = (
 }
 
 // 初始化地图入口
+async function withMapTimeout<Value>(operation: Promise<Value>, ms: number): Promise<Value> {
+  let timer = 0
+  try {
+    return await Promise.race([operation, new Promise<never>((_, reject) => {
+      timer = window.setTimeout(() => reject(new Error('Map timeout')), ms)
+    })])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 const initMap = async () => {
-  const generation = ++mapInitGeneration
+  let generation = ++mapInitGeneration
 
   // 1. 先尝试从 localStorage 读取 Google Maps API Key
   let googleKey = getRuntimeGoogleMapsApiKey()
@@ -2306,7 +2258,8 @@ const initMap = async () => {
   // 2. 如果 localStorage 没有缓存，主动从后端拉取一次
   if (!googleKey) {
     try {
-      const backendSettings = await getBackendRuntimeSettings()
+      const backendSettings = await withMapTimeout(getBackendRuntimeSettings(), 3000)
+      if (generation !== mapInitGeneration) return
       if (backendSettings.google_maps_api_key) {
         googleKey = backendSettings.google_maps_api_key
         // 同步到 localStorage，下次不再需要请求后端
@@ -2333,9 +2286,8 @@ const initMap = async () => {
     } catch (error) {
       console.warn('Google Maps 加载失败，即将降级到高德地图:', error)
       if (generation !== mapInitGeneration) return
-      destroyCurrentMap()
-      // 等待 DOM 更新，确保高德容器可以显示
-      await nextTick()
+      generation = ++mapInitGeneration
+      destroyMapInstances()
     } finally {
       clearTimeout(timeoutHandle)
     }
@@ -2344,7 +2296,7 @@ const initMap = async () => {
   if (generation !== mapInitGeneration) return
 
   // 4. 降级/默认：初始化高德地图
-  await initAMap()
+  await withMapTimeout(initAMap(generation), 10000)
 }
 
 // 初始化 Google Maps
@@ -2398,12 +2350,10 @@ const initGoogleMap = async (apiKey: string, generation: number) => {
     ],
   })
 
-  // 添加景点标记
-  await addGoogleAttractionMarkers(generation)
-
+  const loaded = new Promise<void>(resolve => google.maps.event.addListenerOnce(googleMap!, 'tilesloaded', resolve))
+  await loaded
   if (generation !== mapInitGeneration) return
-
-  message.success(t('result.messages.mapLoaded'))
+  void addGoogleAttractionMarkers(generation).catch(error => console.warn('Google Maps', error))
 }
 
 // 添加 Google Maps 景点标记
@@ -2467,22 +2417,18 @@ const addGoogleAttractionMarkers = async (generation: number) => {
     googleInfoWindows.push(infoWindow)
   })
 
-  // 绘制 Google Maps 路线
   if (generation !== mapInitGeneration) return
-  await drawGoogleRoutes(allAttractions)
-
-  if (generation !== mapInitGeneration) return
-
   if (allAttractions.length > 0 && googleMap) {
     googleMap.fitBounds(bounds)
     // 防止过于放大
     const currentZoom = googleMap.getZoom()
     if (currentZoom && currentZoom > 15) googleMap.setZoom(15)
+    await drawGoogleRoutes(allAttractions, generation)
   }
 }
 
 // 绘制 Google Maps 路线
-const drawGoogleRoutes = async (attractions: any[]) => {
+const drawGoogleRoutes = async (attractions: any[], generation: number) => {
   if (attractions.length < 2 || !tripPlan.value || !googleMap) return
 
   const dayGroups: Record<number, any[]> = {}
@@ -2530,6 +2476,7 @@ const drawGoogleRoutes = async (attractions: any[]) => {
           travelMode: gTravelMode,
         })
 
+        if (generation !== mapInitGeneration) return
         const renderer = new google.maps.DirectionsRenderer({
           map: googleMap,
           directions: response,
@@ -2542,6 +2489,7 @@ const drawGoogleRoutes = async (attractions: any[]) => {
         })
         googleDirectionsRenderers.push(renderer)
       } catch (err: any) {
+        if (generation !== mapInitGeneration) return
         console.warn('Google 路线规划失败, 降级为直线:', err)
         const poly = new google.maps.Polyline({
           path: [origin, destination],
@@ -2558,40 +2506,23 @@ const drawGoogleRoutes = async (attractions: any[]) => {
 }
 
 // 初始化高德地图
-const initAMap = async () => {
-  try {
-    mapProviderType.value = 'amap'
-    const mapJsKey = getRuntimeMapJsKey()
-    if (!mapJsKey) {
-      message.warning('请先在设置中配置高德地图 JS Key')
-      return
-    }
-    const AMap = await AMapLoader.load({
-      key: mapJsKey,  // 高德地图Web端(JS API) Key
-      version: '2.0',
-      plugins: ['AMap.Marker', 'AMap.Polyline', 'AMap.InfoWindow', 'AMap.Driving', 'AMap.Walking']
-    })
-
-    // 创建地图实例
-    map = new AMap.Map('amap-container', {
-      zoom: 12,
-      center: [116.397128, 39.916527], // 默认中心点(北京)
-      viewMode: '3D',
-      mapStyle: 'amap://styles/darkblue',
-      // 开启 preserveDrawingBuffer 才能让 html2canvas 在 WebGL 下截屏成功！
-      WebGLParams: {
-        preserveDrawingBuffer: true
-      }
-    })
-
-    // 添加景点标记
-    await addAttractionMarkers(AMap)
-
-    message.success(t('result.messages.mapLoaded'))
-  } catch (error) {
-    console.error('地图加载失败:', error)
-    message.error(t('result.messages.mapLoadFailed'))
-  }
+const initAMap = async (generation: number) => {
+  mapProviderType.value = 'amap'
+  await nextTick()
+  if (generation !== mapInitGeneration) return
+  const key = getRuntimeMapJsKey()
+  if (!key) throw new Error('Missing AMap JS key')
+  const AMap = await AMapLoader.load({
+    key, version: '2.0',
+    plugins: ['AMap.Marker', 'AMap.Polyline', 'AMap.InfoWindow', 'AMap.Driving', 'AMap.Walking']
+  })
+  if (generation !== mapInitGeneration) return
+  map = new AMap.Map('amap-container', {
+    zoom: 12, viewMode: '2D', mapStyle: 'amap://styles/darkblue'
+  })
+  const loaded = new Promise<void>(resolve => map.on('complete', () => resolve()))
+  await addAttractionMarkers(AMap)
+  await loaded
 }
 
 // 添加景点标记
@@ -2653,18 +2584,12 @@ const addAttractionMarkers = async (AMap: any) => {
   // 添加标记到地图
   map.add(markers)
 
-  // 绘制路线（优先真实道路路线，失败时回退直线）
-  const routePolylines = await drawRoutes(AMap, allAttractions)
-
-  // 自动调整视野以包含所有标记
-  if (allAttractions.length > 0) {
-    const overlaysForFit = routePolylines.length > 0 ? [...markers, ...routePolylines] : markers
-    map.setFitView(overlaysForFit)
-  }
+  if (markers.length) map.setFitView(markers, true)
+  void drawRoutes(AMap, allAttractions, mapInitGeneration).catch(error => console.warn('AMap', error))
 }
 
 // 绘制路线：根据交通方式选择 driving / walking；失败时降级为直线
-const drawRoutes = async (AMap: any, attractions: any[]): Promise<any[]> => {
+const drawRoutes = async (AMap: any, attractions: any[], generation: number): Promise<any[]> => {
   if (attractions.length < 2 || !tripPlan.value) return []
 
   // 按天分组绘制路线
@@ -2714,7 +2639,7 @@ const drawRoutes = async (AMap: any, attractions: any[]): Promise<any[]> => {
     }
   }
 
-  if (polylines.length > 0) {
+  if (generation === mapInitGeneration && polylines.length > 0) {
     map.add(polylines)
   }
 
@@ -3733,8 +3658,8 @@ const drawRoutes = async (AMap: any, attractions: any[]): Promise<any[]> => {
 }
 
 .budget-icon-btn {
-  width: 22px;
-  height: 22px;
+  width: 9px;
+  height: 9px;
   border: none;
   background: transparent;
   padding: 0;
@@ -3894,11 +3819,29 @@ const drawRoutes = async (AMap: any, attractions: any[]): Promise<any[]> => {
    AMap 2.0 在 0 高度容器上 add() overlay 会抛 `Invalid Object: Pixel(NaN, NaN)`，
    表现为"只剩底图、景点标记全部丢失"。 */
 .map-card {
+  position: relative;
   height: 500px;
   min-height: 500px;
   overflow: hidden;
 }
 
+.map-status {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #0b1117;
+  color: #cad6df;
+}
+.map-status img {
+  max-width: 100%;
+  max-height: 85%;
+  object-fit: contain;
+}
 .map-card :deep(.ant-card-body) {
   height: 100%;
   padding: 0;
