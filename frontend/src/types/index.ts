@@ -20,6 +20,8 @@ export interface Attraction {
   rating?: number
   image_url?: string
   ticket_price?: number
+  reservation_required?: boolean
+  reservation_tips?: string
 }
 
 export interface Meal {
