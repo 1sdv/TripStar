@@ -1,8 +1,6 @@
-# TripStar - AI Travel Agent
-
-
-> **A Multi-Agent Collaborative Travel Planning Platform Based on the HelloAgents Framework**
-<img width="1823" height="805" alt="image" src="https://github.com/user-attachments/assets/e7fb750f-32e5-4a77-93f7-e7b1c4e5e915" />
+<div align="center" style="display: flex; justify-content: center; align-items: center; gap: 2px;">
+  <img width="400" alt="brand" src="https://github.com/user-attachments/assets/50c490da-9042-4661-bf8f-f7fd8084a506" />
+</div>
 <p align="center">
   <img src="https://img.shields.io/badge/license-GPL--2.0-orange">
   <img src="https://img.shields.io/badge/version-v2.1.0-green">
@@ -14,53 +12,57 @@
 
 <div align="center">
 
-<a href="https://www.tencentcloud.com/act/pro/cps?intl_cps_key=9a4455226435e3b5dfca316368d709ef">
-  <img width="156" height="73" alt="rhino-design-300x250x2" src="https://github.com/user-attachments/assets/bf162409-1554-41f3-a850-58784794cc9b" />
-</a>
-
 [🇨🇳 中文](README.md) | [🇺🇸 English](README_en.md) | [🇯🇵 日本語](README_ja.md)
 
+<a href="https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=9a4455226435e3b5dfca316368d709ef&from=console">
+  <img width="106" height="53" alt="rhino-design-300x250x2" src="https://github.com/user-attachments/assets/bf162409-1554-41f3-a850-58784794cc9b" />
+</a>
+
+# TripStar – AI Travel Agent
+**A collaborative multi-agent travel planning platform built on HelloAgents**
 </div>
 
+
+
 > [!IMPORTANT]
-> 
-> You can try the project directly online. For the full experience, you can deploy it locally. **Due to risk control, the online trial does not connect to Xiaohongshu (RED)**: [TripStar - AI Travel Agent](https://modelscope.cn/studios/lcclxy/Journey-to-the-China)
-> 
-> Features include: Travel Plans, Attraction Maps Overview, Budget Details, Daily Itinerary: Itinerary Description, Transportation, Accommodation Recommendations, Attraction Scheduling (address, duration, description, reservation reminders), Dining Plans, Weather Information, Knowledge Graph Visualization, Immersive AI Q&A Companion...
+>
+> Deploy TripStar locally to try it out. Configure the relevant API keys to explore the full range of features.
+> Plan your trip, see attractions on a map, review your budget and browse daily itineraries with summaries, transport options, recommended hotels, attractions (addresses, visit times, descriptions and booking reminders) and meals. You can also check the weather, explore a knowledge graph and chat with your AI travel companion.
 
-## Project Introduction
+## Project Overview
 
-**TripStar** is an innovative AI travel agent application, a multi-agent collaborative travel planning platform based on the HelloAgents framework, designed to solve the "information overload" and "decision fatigue" users face when planning trips.
+**TripStar (旅途星辰)** is an AI travel planning app built on the HelloAgents framework. It brings multiple agents together to help travelers manage information overload and avoid decision fatigue when planning a trip.
 
-Unlike traditional travel guide websites, this project adopts an innovative model based on **Large Language Models (LLM)** and **Multi-Agent** collaboration. Like an experienced human travel butler, it comprehensively considers users' personalized needs (preferences: transportation, accommodation style, travel interests, special requests, etc.), automatically searching for travel info, checking local weather, curating hotels, and planning optimal attraction routes to **quickly generate a travel itinerary**.
+TripStar combines **large language models (LLMs)** with a **multi-agent architecture** to go beyond traditional travel guide sites. Like an experienced travel concierge, it considers your transport preferences, accommodation style, interests and special requirements. It automatically searches for travel information, checks local weather, selects hotels and finds the best route between sights to **put together a travel guide quickly**.
 
-### Core Highlights
+### Key Features
 
-* **Deep Xiaohongshu (RED) Integration**: Attraction recommendations and travel guide data come directly from real users' travelogues on Xiaohongshu. LLMs intelligently refine this data to extract the most authentic tips and check-in suggestions. Attraction images are also retrieved in real-time from Xiaohongshu, ensuring the display of the latest, authentic user-taken scenery photos.
-* **Attraction Reservation Reminders**: Intelligently identifies attractions mentioned in Xiaohongshu travelogues that require advance booking (e.g., the Forbidden City, Shaanxi History Museum), distinctly highlighting reservation prompts and channels in the itinerary cards to save you a wasted trip.
-* **Multi-Language & Internationalization Support**: Deeply integrates Vue I18n, while natively supporting language localization at both the LLM prompt level and the knowledge graph data structure. The system UI and AI Q&A seamlessly switch between multiple languages (Chinese/English/Japanese), dynamically translating generated travel plans into the target language to provide a barrier-free trip planning experience for global travelers.
-* **Dual-Engine Custom Interactive Map**: Deeply integrates and supports seamless switching and automatic fallback between **Google Maps** and **AMap (GaoDe)**. Uses Google Maps overseas and falls back to AMap domestically. Dynamically draws a real latitude and longitude route ("Start - Attraction - End"), with high-end customized basemap colors, giving an instant preview of attraction locations for easy itinerary scheduling.
-* **Precise Budget Detail Panel**: Intelligently aggregates multi-dimensional expenses like tickets, dining, accommodation, and transportation, providing an intuitive financial panel to keep your travel budget in check.
-* **Multi-Agent Collaboration**: Employs multiple agents with clear divisions of labor (e.g., Weather Forecaster, Hotel Recommendation Expert), working together via a defined Workflow to complete complex travel planning tasks.
-* **Knowledge Graph Visualization**: Real-time conversion of generated itinerary data into a node-relationship graph, intuitively displaying the spatial structure of "City - Days - Itinerary Nodes - Budget".
-* **Immersive AI Q&A Companion**: After generating the report, provides a floating AI Q&A window (bottom left). The AI retains complete contextual memory of the itinerary, allowing users to ask follow-up questions at any time regarding itinerary details (like ticket prices, or suitability).
-* **Multi-City Trip Planning**: Plan trips spanning multiple cities in one journey. Dynamically add cities with individual stay durations, and the system auto-calculates the total travel days. Inter-city transfer days are smartly annotated with transportation suggestions, the budget panel tracks inter-city transport costs separately, the weather panel displays forecasts per city, and the knowledge graph renders the full multi-city route topology.
-* **User Preference Memory**: Built-in weighted per-user travel preference memory with decay and TOP-K recall. When enabled, TripStar extracts stable preferences after successful itinerary generation, scores and stores them, then injects high-weight memories into future Agent prompts so recommendations become more aligned with the user's habits.
-* **Luxury Dark Glassmorphism Design**: A completely redesigned Dark Luxury Glassmorphism UI, offering a highly immersive, premium visual experience.
-
+* **Xiaohongshu integration** — An LLM distills firsthand travel accounts on Xiaohongshu into recommendations, tips on places to visit and pitfalls to avoid. Live image searches bring in recent photos taken by travelers at each attraction.
+* **Booking reminders** — TripStar identifies attractions that travelers say require advance booking, such as the Forbidden City and the Shaanxi History Museum. It highlights booking requirements and where to reserve on itinerary cards so you can avoid a wasted trip.
+* **Multilingual support** — TripStar integrates Vue I18n and adapts both LLM prompts and knowledge graph labels to your language. Switch between Chinese, English and Japanese across the interface and AI chat. Generated itineraries are automatically translated into the selected language.
+* **Two interactive map engines** — TripStar switches between **Google Maps** and **AMap (Gaode)** with automatic fallback. It uses Google Maps abroad and falls back to AMap in China. Custom map colors and routes drawn from actual coordinates show the start, sights and destination at a glance.
+* **Detailed budget dashboard** — See admission fees, meals, accommodation and transport costs together in a clear breakdown that helps you stay on budget.
+* **Multi-agent collaboration** — A shared workflow coordinates specialists such as a weather forecaster and a hotel advisor to handle complex travel plans.
+* **Knowledge graph** — TripStar turns itinerary data into a live graph showing how cities, days, stops and budgets relate to one another.
+* **AI travel companion** — Once the report is ready, open the floating chat in the lower-left corner. The AI remembers your full itinerary, so you can ask follow-up questions about ticket prices or whether a stop suits your needs.
+* **Multi-city trips** — Add cities and set the number of days in each. TripStar calculates the total length of your trip, suggests transport on transfer days, lists intercity fares separately and displays weather by city. The knowledge graph shows the complete route across cities.
+* **Preference memory** — Each user has a weighted store of travel preferences with decay and top-K retrieval. When enabled, TripStar extracts, scores and stores stable preferences after successfully generating an itinerary. It adds the highest-weighted preferences to the agent prompt for your next trip to tailor recommendations to your habits.
+* **Dark glassmorphism** — A redesigned dark interface uses translucent glass effects for an immersive, refined look.
 ---
-> For example, if you want to travel to USA-NewYork, simply fill in the destination, dates, and preferences, wait for the itinerary planning results, and preview how to arrange your tour at a glance.
-<img width="1599" height="741" alt="image" src="https://github.com/user-attachments/assets/959d4a2e-7e2b-4136-bd93-bc9ba90a4e80" />
+> For example, to plan a trip to Xi’an, China, enter your destination, dates and preferences. Once the itinerary is ready, you can see how to visit the sights on foot or by car at a glance.
+<img width="1236" height="545" alt="image" src="https://github.com/user-attachments/assets/f99c6d23-d0ac-447f-a683-b2133f918159" />
+<img width="1243" height="538" alt="image" src="https://github.com/user-attachments/assets/fc31d735-66be-4c5c-b266-5f4806241bea" />
+
 
 
 ## System Architecture
 
-The project uses a standard decoupled frontend-backend architecture, divided into the Vue frontend interaction layer, FastAPI backend service layer, and the LLM/Agents intelligent inference layer.
+TripStar separates the frontend and backend into three layers — a Vue user interface, FastAPI backend services and an inference layer powered by LLMs and agents.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    
+
     participant Client as Frontend (User)
     participant Route as api/routes/trip.py
     participant Planner as trip_planner_agent.py
@@ -73,60 +75,60 @@ sequenceDiagram
     Client->>Route: POST /api/trip/plan (city, days, preferences)
     Route-->>Client: Return task_id & ws_url
     Route->>Planner: Start async task _run_trip_planning(request)
-    Client->>Route: Subscribe via WebSocket /ws/{task_id}
-    Note right of Route: Push processing/progress status in real time via WebSocket
-    
+    Client->>Route: Subscribe to /ws/{task_id} via WebSocket
+    Note right of Route: Push processing/progress updates over WebSocket in real time
+
     rect rgb(240, 248, 255)
-        Note over Planner, LLM: Parallel stage (asyncio.gather optimization)
-        
-        par [1/3] Attraction search: Xiaohongshu native API refinement
+        Note over Planner, LLM: Concurrent phase (optimized with asyncio.gather)
+
+        par [1/3] Extract attractions via the native Xiaohongshu API
             Planner->>XHS: search_xhs_attractions(city, keywords, lang)
-            XHS->>XHS: XhsNativeClient native signed requests / SSR fallback scraping
-            XHS->>LLM: Feed travel notes into Prompt to extract an attraction JSON array
+            XHS->>XHS: XhsNativeClient uses signed requests with SSR scraping as fallback
+            XHS->>LLM: Send raw travel notes and prompt for a JSON array of attractions
             LLM-->>XHS: [{"name": "Forbidden City", "duration": 120, ...}]
-            
-            loop Fill coordinates for each refined attraction
+
+            loop Look up coordinates for each extracted attraction
                 XHS->>Maps: geocode_unified(name, city)
-                Note right of Maps: Google geocoding first, fallback to AMap REST on failure
+                Note right of Maps: Try Google geocoding first, then AMap REST on failure
                 Maps-->>XHS: Coordinates {longitude, latitude}
             end
-            XHS-->>Planner: Return assembled Xiaohongshu attraction candidates
-            
-        and [2/3] Weather search: Agent calls Tool
+            XHS-->>Planner: Combine candidate attractions from Xiaohongshu into text
+
+        and [2/3] Weather lookup via an agent tool
             Planner->>Planner: weather_agent.run()
             Planner->>Maps: Agent calls Google/AMap MCP Weather Tool
-            Maps-->>Planner: Return future weather data
-            Note right of Planner: If Google API fails, automatically fallback to AMap weather REST
-            
-        and [3/3] Hotel search: Agent calls Tool
+            Maps-->>Planner: Return the weather forecast
+            Note right of Planner: If the Google API fails, automatically call the AMap weather REST API
+
+        and [3/3] Hotel search via an agent tool
             Planner->>Planner: hotel_agent.run()
             Planner->>Maps: Agent calls Google/AMap MCP POI Text Search
-            Maps-->>Planner: Return hotel list
+            Maps-->>Planner: Return a list of hotels
         end
     end
-    
+
     rect rgb(255, 240, 245)
-        Note over Planner, LLM: Serial aggregation stage: final planning fusion
-        Planner->>LLM: Combine attraction, weather, and hotel contexts into the final Planner Prompt
-        LLM-->>Planner: [High-risk operation] Return a complex nested JSON string with itinerary and budget
-        
-        Planner->>Planner: _parse_response() fault-tolerant parsing
-        Note right of Planner: 1. Clean noisy characters<br>2. Fix unescaped quotes<br>3. Repair truncation by closing brackets<br>4. Force extract JSON<br>5. Ask LLM to repair if all else fails
+        Note over Planner, LLM: Sequential aggregation and final planning
+        Planner->>LLM: Combine attractions, weather and hotels in the final planner prompt
+        LLM-->>Planner: [High risk] Return a deeply nested JSON string with itinerary, budget and more
+
+        Planner->>Planner: Fault-tolerant parsing with _parse_response()
+        Note right of Planner: 1. Remove stray characters<br>2. Fix unescaped quotes<br>3. Close brackets in truncated output<br>4. Try brute-force extraction<br>5. Ask the LLM to repair the output if all else fails
     end
 
     Planner->>KG: build_knowledge_graph(trip_plan, lang)
-    Note right of KG: Extract nodes and edges for cities, days, attractions, budget, and suggestions, then translate labels by language
+    Note right of KG: Extract nodes and edges for cities, days, attractions, budgets and tips, then translate labels
     KG-->>Planner: graph_data (nodes, edges, categories)
 
-    Planner-->>Route: Return full TripPlanResponse structure
-    Route->>Route: Persist _update_task_state(status="completed") to disk
-    Route-->>Client: Push success result via WebSocket (plan JSON and graph topology)
-    
+    Planner-->>Route: Return the complete TripPlanResponse structure
+    Route->>Route: Persist to disk with _update_task_state(status="completed")
+    Route-->>Client: Push the successful result via WebSocket (plan JSON and graph topology)
+
     rect rgb(240, 255, 240)
-        Note over Client, XHS: Async frontend lazy loading: attraction image search
+        Note over Client, XHS: Asynchronous frontend lazy loading of attraction photos
         Client->>POI: GET /api/poi/photo?name=xxx
         POI->>XHS: get_photo_from_xhs(keyword)
-        XHS->>XHS: Native search for "xxx scenery" and take the first image from the first valid note
+        XHS->>XHS: Search for "xxx 风景" via the native API and get the first image URL from the first valid note
         XHS-->>POI: photo_url
         POI-->>Client: Image loaded successfully
     end
@@ -134,58 +136,59 @@ sequenceDiagram
 
 ---
 
-## Core Features & Workflow
+## Core Features and Workflow
 
-### 1. Asynchronous Polling System (Solves Gateway Timeout)
+### 1. Asynchronous polling to prevent gateway timeouts
 
-To solve the 504 Gateway Timeout issue caused by long-duration LLM inference, the backend routing mechanism was refactored:
+The backend task scheduler was redesigned to prevent 504 Gateway Timeout errors when an LLM generates long responses.
 
-* **`POST /api/trip/plan`**: Instantly returns a `task_id`, pushing the multi-minute inference task into the background via `asyncio.create_task`.
-* **`GET /api/trip/status/{task_id}`**: The frontend makes lightweight polling requests every 3 seconds to get the real-time processing progress (e.g., "🔍 Searching for attractions...") until the status hits `completed`.
+* **`POST /api/trip/plan`** immediately returns a `task_id` and runs inference in the background via `asyncio.create_task`. This can take several minutes.
+* **`GET /api/trip/status/{task_id}`** lets the frontend check progress every three seconds with a lightweight request, showing updates such as “🔍 Searching for attractions…” until the status becomes `completed`.
 
-### 2. Multi-Agent Architecture (Agentic Workflow)
+### 2. Multi-agent architecture (agentic workflow)
 
-Upon receiving natural language instructions, the Main Agent breaks down the task using ReAct:
+The coordinating agent uses the ReAct pattern to break down the user’s natural-language request into tasks.
 
-1. **Xiaohongshu Attraction Extraction**: Searches city travel guide posts, extracts their text via an SSR scraper, and then uses the LLM to refine the lengthy travelogues into structured data: attraction names, authentic reviews, play durations, and reservation requirements. Finally, a POI search API is used to fetch precise coordinates.
-2. **Weather & Hotel**: The Weather agent queries the climate for the target dates; the Hotel agent finds suitable lodging options based on the budget.
-3. **Route Orchestration**: The Main Agent gathers third-party data, orchestrates the workflow, and calculates the distances and optimal visit orders to avoid backtracking.
-4. **Attraction Image Search (Frontend Driven)**: After generating the itinerary, the frontend independently calls the `/api/poi/photo` endpoint for each attraction. The backend then searches for the newest posts on Xiaohongshu based on the attraction name, scraping the direct link of the first image via SSR, ensuring an authentic real-life snapshot.
-5. **Result Aggregation**: The final output is structured JSON encompassing budget details, daily schedules, reservation reminders, and anti-scam tips.
+1. **Extract attractions from Xiaohongshu.** Search for city guides and retrieve post text from SSR pages. The LLM extracts names, firsthand reviews, visit durations and advance booking requirements from long travel accounts. AMap POI search supplies precise coordinates.
+2. **Weather and hotels.** The weather agent checks conditions for the travel dates. The hotel specialist finds accommodation within budget.
+3. **Route planning.** The coordinating agent combines all three sources, calculates distances between attractions and chooses the best visiting order to avoid backtracking.
+4. **Photo search initiated by the frontend.** After planning, the frontend calls `/api/poi/photo` separately for each attraction. The backend searches recent Xiaohongshu posts by name and retrieves a direct link to the first photo through SSR to show the actual scenery.
+5. **Result aggregation.** The final structured JSON includes a budget breakdown, daily itineraries, booking reminders and advice on pitfalls to avoid.
 
-### 3. Data-Driven Dynamic Component Rendering
+### 3. Data-driven component rendering
 
-The frontend renders dynamic Vue structures recursively by reading JSON data:
+The frontend uses reactive variables to render components dynamically from JSON data.
 
-* **Map JS API Components**: Dynamically reads POI coordinates to draw polylines and map markers.
-* **ECharts Knowledge Graph**: Translates the hierarchical travel structure into a relational node network (an early form of a graph database).
+* **AMap JS API 2.0** reads POI coordinates and draws lines and markers.
+* **ECharts knowledge graph** turns the itinerary hierarchy into a network of relationships, laying the groundwork for a graph database.
 
 ---
 
-## Quick Deployment Guide
+## Quick Start and Deployment
 
-### Environment Prerequisites
+### Prerequisites
 
 * Python 3.10+
 * Node.js 22+
-* Large Model API Key (OpenAI-compatible endpoints are highly recommended). To shorten itinerary generation time, choose a Flash-series model with reliable structured-output support; the model should consistently return valid JSON.
-* AMap Keys: Web Service Key for backend REST services, Web JS API Key for frontend map rendering, and AMap JS API 2.0 Security JSCode. The Security JSCode is still required, but it should be filled in `.env` / the Docker root `.env` as `VITE_AMAP_SECURITY_JS_CODE`; Vite replaces the placeholder in `index.html` during frontend dev/build. Do not hard-code the real secret directly in `index.html`. If using [Google Maps](https://developers.google.com/maps/apis-by-platform), you must enable: **Geocoding API, Places API (New), Directions API, Maps JavaScript API, and Weather API** in Google Cloud Console, and an active billing account is strictly required.
-* Xiaohongshu Cookie (Retrieve from browser dev tools after logging in on Web)
-* The `uv` package manager
+* An LLM API key from a provider compatible with the OpenAI API is recommended. To generate guides faster, choose a Flash model that supports structured output. The model must reliably return valid JSON.
+* Two AMap keys — a Web Service key for backend REST calls and a Web (JS API) key for frontend maps. AMap JS API 2.0 also requires a security code (JSCode). Set `VITE_AMAP_SECURITY_JS_CODE` in `.env` (the root `.env` for Docker). The build or frontend dev server replaces the placeholder in `index.html` automatically. Keep the actual key out of `index.html`. [AMap API](https://lbs.amap.com/)
+* [Google Maps API key](https://developers.google.com/maps/apis-by-platform) — To use Google Maps, link a payment card and enable **Geocoding API, Places API (New), Directions API, Maps JavaScript API, Weather API** in Google Cloud Console.
+* A Xiaohongshu cookie (copy it from the browser’s developer tools after signing in to [Xiaohongshu](https://www.xiaohongshu.com/) on the web).
+* Install the `uv` package manager.
 
-### Docker deployment
+### Docker Deployment
 
-Scroll through the overview, rank notes by multiple preferences and explore a simplified graph. A static route map can replace an unavailable interactive map. HD PNG exports include color-coded daily routes.
+Scroll through the itinerary overview with the mouse wheel. Xiaohongshu search ranks results using multiple preferences. Hover over the simplified knowledge graph for details. If the interactive map fails to load, TripStar tries a static route map. High-resolution PNG guides include a route map with markers for each day.
 
-Install Docker with Compose v2. Download `docker-compose.yaml` and `.env.example` together for image deployment or clone the repository for source builds. Copy the template only on first use and edit the root `.env`.
+Install Docker and Compose v2. For image-only deployment, download `docker-compose.yaml` and `.env.example` into the same directory. To build from source, clone the repository. On first use, copy the template and fill in the root `.env`. Preserve existing settings.
 
 ```bash
 cp .env.example .env
 ```
 
-**Option 1 · Pull the public Docker image**
+**Option 1 · Pull the Docker image from the registry**
 
-Pull `ghcr.io/1sdv/tripstar:latest` anonymously. Download [Compose](docker-compose.yaml) and the [environment template](.env.example), then configure `.env`. Run on a computer, NAS or cloud host without installing Python or Node.js.
+The public image `ghcr.io/1sdv/tripstar:latest` supports anonymous pulls. Download the [Compose file](docker-compose.yaml) and [environment template](.env.example), then fill in `.env` as described above. Run the container on your computer, NAS or cloud host without installing Python or Node.js locally or compiling the source.
 
 ```bash
 docker compose pull
@@ -198,11 +201,11 @@ docker compose up -d --no-build
 docker compose up -d --build --pull never
 ```
 
-Open http://localhost:7860 and check `/health` or run `docker compose logs -f`.
+Open http://localhost:7860 in your browser. Check the service status at `/health` and view logs with `docker compose logs -f`.
 
-#### Configuration and upgrades
+#### Configuration and Upgrades
 
-Set the variables below. Restrict the AMap JS configuration to trusted domains because the browser receives it at startup. Google Maps is optional. `GOOGLE_MAPS_PROXY` applies only to backend Google requests.
+Set the following variables. The browser receives the AMap JS settings at startup, so restrict usage to approved domains. Google Maps is optional. `GOOGLE_MAPS_PROXY` applies only to backend Google services.
 
 ```env
 TRIPSTAR_IMAGE=ghcr.io/1sdv/tripstar:latest
@@ -221,63 +224,63 @@ GOOGLE_MAPS_API_KEY=
 GOOGLE_MAPS_PROXY=
 ```
 
-`LLM_MAX_RETRIES` controls retries per SDK call. Set it to 0 to disable SDK retries. The planner may retry once on timeout. After editing `.env`, run `docker compose up -d --force-recreate`.
+`LLM_MAX_RETRIES` sets the number of retries per SDK call. Set it to 0 to disable SDK retries. The planner may still retry once on timeout. After editing `.env`, run `docker compose up -d --force-recreate`.
 
-Saved settings override environment values. Before upgrading, back up `/app/backend/runtime_settings.json` if present and migrate it to `runtime_settings.json` in the `trip_data` volume. Protect this volume, avoid `down -v` and restrict public access.
-
-Pushes to `main` test and publish Linux AMD64 images. Select a version with `TRIPSTAR_IMAGE`.
 
 ### Local Development
 
-#### 1. Start Backend
+#### 1. Start the backend
 
 ```bash
-# Navigate to backend directory
+# Enter the backend directory
 cd backend
 
-# Install Node.js dependencies for Xiaohongshu signature engine
+# Install Node.js dependencies for the Xiaohongshu signing engine
 npm install
 
-# Create virtual environment with uv
+# Create a virtual environment with uv
 uv venv .venv
 
-# Activate virtual environment
+# Activate the virtual environment
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 
 # Install project dependencies
 uv pip install -r requirements.txt
 
-# Copy config and fill your API KEYs
+# Copy the configuration file and fill in the API keys
 cp .env.example .env
-# [Required] LLM_API_KEY, LLM_BASE_URL, LLM_MODEL_ID (a Flash-series model with structured-output support is recommended to shorten itinerary generation time)
-# [Required] VITE_AMAP_WEB_KEY (AMap Web Service Key for backend REST services)
-# [Required] XHS_COOKIE
-# [Optional] GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_PROXY
-#            GOOGLE_MAPS_PROXY applies only to backend Google Maps services.
+# [Required] LLM_API_KEY, LLM_BASE_URL, LLM_MODEL_ID (a Flash model with structured output is recommended for faster guide generation)
+# [Required] VITE_AMAP_WEB_KEY (AMap Web Service key)
+# [Required] XHS_COOKIE (cookie from a signed-in Xiaohongshu web session)
+# [Optional] GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_PROXY (for Google Maps support)
+#         GOOGLE_MAPS_PROXY applies only to backend Google Maps services and does not affect the LLM, Xiaohongshu or AMap.
 
-# Start FastAPI (Uvicorn recommended)
+# Start FastAPI (uvicorn recommended)
 uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
-Once the API is live, visit `http://localhost:8000/docs` to test Interactive Swagger integrations.
 
-#### 2. Start Frontend
+Once the API is running, open `http://localhost:8000/docs` to view the interactive documentation.
+
+#### 2. Start the frontend
 
 ```bash
-# Navigate to frontend directory
+# Enter the frontend directory
 cd frontend
 
-# Install dependencies (npm/pnpm/yarn)
+# Install dependencies with npm (or pnpm/yarn)
 npm install
 
-# Copy config and fill your Keys
+# Copy the configuration file and fill in the keys
 cp .env.example .env
-# [Required] VITE_AMAP_WEB_JS_KEY
-# [Required] VITE_AMAP_SECURITY_JS_CODE
-# [Optional] VITE_API_BASE_URL defaults to http://localhost:8000; leave empty for same-origin deployment.
+# [Required] VITE_AMAP_WEB_JS_KEY must be a Web (JS API) key
+# [Required] VITE_AMAP_SECURITY_JS_CODE is the Web (JS API) security code (JSCode)
+# [Optional] VITE_API_BASE_URL defaults to http://localhost:8000 and can be empty for same-origin deployment
 
-# Run Vite dev server
+# Start the Vite development server
 npm run dev
 ```
+
+
 
 ---
 
@@ -285,7 +288,7 @@ npm run dev
 
 ```text
 TripStar/
-├── backend/app/                      # Tasks, attractions and planning
+├── backend/app/                      # Backend tasks, attraction search and itinerary planning
 │   ├── api/routes/trip.py
 │   ├── agents/trip_planner_agent.py
 │   └── services/
@@ -293,7 +296,7 @@ TripStar/
 │       ├── xhs_parser.py
 │       ├── llm_service.py
 │       └── knowledge_graph_service.py
-├── frontend/src/                     # Results and PNG export
+├── frontend/src/                     # Results page and PNG poster
 │   ├── views/Result.vue
 │   ├── components/TripPoster.vue
 │   ├── services/api.ts
@@ -303,32 +306,42 @@ TripStar/
 │   ├── main.js
 │   ├── skills/tripstar-trip-planner.md
 │   ├── skills/references/
-│   └── scripts/                      # Local startup and checks
-├── .github/workflows/publish-image.yml  # Image tests and publishing
+│   └── scripts/                      # Local startup and verification
+├── .github/workflows/publish-image.yml  # Image testing and publishing
 ├── .env.example
 ├── Dockerfile
 ├── docker-compose.yaml
 └── start.sh
 ```
 
-PI-Desktop loads the [runtime Skill](tripstar-skill/README.md). Follow the [main guide](tripstar-skill/skills/tripstar-trip-planner.md) for setup and verification.
-> Below are some of the operation results, exploring rich functions...
-<img width="1599" height="823" alt="image" src="https://github.com/user-attachments/assets/0af91914-a087-496f-8a69-caed6748374d" />
-<img width="1649" height="805" alt="image" src="https://github.com/user-attachments/assets/c1d08148-6f81-4428-b10d-ff51083af1a6" />
+For the [runtime Skill](tripstar-skill/README.md), see the [main guide](tripstar-skill/skills/tripstar-trip-planner.md) for configuration, startup and verification steps. `main.js` handles only the plugin lifecycle.
+
+> Here are a few examples of TripStar in action. There’s plenty more to explore…
+
+<img width="1600" height="799" alt="image" src="https://github.com/user-attachments/assets/20221707-c115-4da7-aa49-80eec772bc33" />
 <img width="1598" height="801" alt="image" src="https://github.com/user-attachments/assets/1b4b745e-98f1-4868-a6dd-d32909077713" />
+<img width="1649" height="805" alt="image" src="https://github.com/user-attachments/assets/fe775f15-7a1e-467e-a1c4-f97361e13d95" />
+<img width="1599" height="823" alt="image" src="https://github.com/user-attachments/assets/a262a33d-4dbc-4f5a-b392-9b2d0ab66a31" />
+<img width="1599" height="741" alt="image" src="https://github.com/user-attachments/assets/2c236df0-6ad2-44a0-8976-93d84ea14b1f" />
+<img width="800" height="610" alt="image" src="https://github.com/user-attachments/assets/93f5d122-0710-4957-ad5d-ee0bffad5ff5" />
 
 
-## Future Optimizations
-- [x] ~~Xiaohongshu Integration~~
-- [x] ~~Attraction Images via Xiaohongshu Search~~
-- [x] ~~Attraction Reservation Prompts~~
-- [x] ~~Google Maps Dual-Engine Fallback~~
-- [x] ~~i18n Multi-Language Model Inference Adaptation & Deep Knowledge Graph Translation~~
-- [x] ~~History Plans Record Support~~
-- [x] ~~HTTP/SOCKS5 Proxy Config~~
-- [x] ~~Better Export Image aesthetics~~
-- [x] ~~Multi-City Travel Planning~~
-- [ ] Advanced Dining Recommendations
+
+
+## Roadmap
+- [x] ~~Integrate Xiaohongshu for higher-quality itineraries~~
+- [x] ~~Source attraction photos from Xiaohongshu~~
+- [x] ~~Add advance booking reminders for attractions~~
+- [x] ~~Integrate Google Maps and switch automatically between map engines in China and abroad~~
+- [x] ~~Localize model responses and add multilingual knowledge graph support~~
+- [x] ~~Make past itineraries available through persistent task and backend storage~~
+- [x] ~~Support HTTP/SOCKS5 proxies for access to Google services in China~~
+- [x] ~~Redesign exported images, add a map and improve readability~~
+- [x] ~~Support multi-city trips and improve the frontend~~
+- [ ] Add links to Xiaohongshu posts and improve food recommendations
+- [ ] Add driving time information
+
+
 
 ## Star History
 
@@ -348,5 +361,6 @@ PI-Desktop loads the [runtime Skill](tripstar-skill/README.md). Follow the [main
 </a>
 
 
-## 🙏 Acknowledgements
-Thanks to the [linux.do](https://linux.do/) community for communication and feedback, making TripStar iterate more efficiently.
+## 🙏 Acknowledgments
+Thank you to the [linuxdo](https://linux.do/) community for the discussions, shared ideas and feedback that help us improve TripStar faster. You’re also welcome to join the group to share ideas and feedback.
+<img width="431" height="411" alt="image" src="https://github.com/user-attachments/assets/118d46c0-a8e9-42fb-8110-c233fc4f6277" />
